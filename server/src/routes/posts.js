@@ -1,0 +1,329 @@
+import { Router } from "express";
+import { pool } from "../db.js";
+import { requireAuth, requireOwner } from "../middleware/auth.js";
+
+const router = Router();
+
+/* 목록: GET /posts?page=1&size=10&category=Tech&kw=foo */
+router.get("/", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const offset = (page - 1) * size;
+
+  const { kw, ad } = req.query;
+  const cond = [];
+  const params = [];
+
+  // 내거만 보고 싶은 경우
+  // const { user_id } = req.body || {};
+  // if(!user_id) {
+  //   cond.push("(p.user_id = ?)");
+  //   params.push(user_id);
+  // }
+
+  if (kw) {
+    cond.push("(p.title LIKE ? OR p.content LIKE ?)");
+    params.push(`%${kw}%`, `%${kw}%`);
+  }
+
+  if( ad == null){
+    // 일반 유저
+    cond.push("p.is_deleted = 'N'");
+  }
+
+  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "WHERE 1=1";
+
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM tbldiary p ${where}`,
+    params
+  );
+
+  const [rows] = await pool.query(
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+     FROM tbldiary p
+       ${where}
+     ORDER BY p.diary_id DESC
+      LIMIT ? OFFSET ?`,
+    [...params, size, offset]
+  );
+
+  res.json({ page, size, total, rows });
+});
+
+/* 단건 조회: GET /posts/:id */
+router.get("/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+
+  const [dup] = await pool.query(
+    "UPDATE tbldiary SET view_count = view_count + 1 WHERE diary_id=?",
+    [id]
+  );
+
+  if (dup.length == 0){
+    return res.status(409).json({ message: "Diary id is wrong" });
+  }
+
+  const [rows] = await pool.query(
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+     FROM tbldiary p
+     WHERE p.diary_id = ?`,
+    [id]
+  );
+  const row = rows[0];
+  if (!row) return res.status(404).json({ message: "Not found" });
+  res.json(row);
+});
+
+/* 생성: POST /posts (로그인 필요) */
+router.post("/", requireAuth, async (req, res) => {
+  const { user_id, title, content } = req.body || {};
+  if (!title || !content)
+    return res.status(400).json({ message: "title, content required" });
+
+  const userId = req.user.user_id;
+  const [r] = await pool.query(
+    "INSERT INTO tbldiary (user_id, title, content) VALUES (?, ?, ?)",
+    [user_id, title, content]
+  );
+  res.status(201).json({ user_id: r.user_id });
+});
+
+/* 소유자 조회 유틸 */
+async function getPostOwnerId(req) {
+  const id = req.params.user_id
+  const [rows] = await pool.query("SELECT user_id FROM tbldiarys WHERE user_id=?", [
+    id,
+  ]);
+  return rows[0]?.user_id || null;
+}
+
+/* 수정: PUT /posts/:id (소유자만) */
+router.put(
+  "/:id",
+  // requireAuth,
+  // requireOwner(getPostOwnerId),
+  async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const { title, content } = req.body || {};
+    if (!title || !content)
+      return res
+        .status(400)
+        .json({ message: "title/content required" });
+
+    await pool.query(
+      "UPDATE tbldiary SET title=?, content=?, updated_at = now() WHERE diary_id=?",
+      [title, content, id]
+    );
+    res.json({ ok: true });
+  }
+);
+
+/* 삭제: DELETE /posts/:id (소유자만) is_deleted를 Y로 업데이트처리 */
+router.delete(
+  "/:id",
+  // requireAuth,
+  // requireOwner(getPostOwnerId),
+  async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    await pool.query("UPDATE tbldiary SET is_deleted = 'Y', updated_at = now() WHERE diary_id=?", [id]);
+    // await pool.query("DELETE FROM tbldiary WHERE diary_id=?", [id]);
+    res.json({ ok: true });
+  }
+);
+
+
+// 게시판 목록
+router.get("/board/list/:type", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const offset = (page - 1) * size;
+
+  const type = req.params.type;
+
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM tblboard WHERE is_deleted = 'N' AND board_type = ?`,
+    [type]
+  );
+
+  const [rows] = await pool.query(
+    `SELECT board_id, board_type, title, content, is_impo, is_deleted, creater, created_at, updater, updated_at, view_count, like_count
+     FROM tblboard
+     WHERE is_deleted = 'N'
+       AND board_type = ?
+     ORDER BY is_impo desc, board_id DESC
+     LIMIT ? OFFSET ?`,
+    [type, size, offset]
+  );
+
+  res.json({ page, size, total, rows });
+});
+
+// 게시판 작성 POST  (로그인 필요)
+router.post("/board/new/:type", requireAuth, async (req, res) => {
+  const board_type = req.params.type;
+  const { user_id, title, content, is_impo } = req.body || {};
+
+  if (!title || !content)
+    return res.status(400).json({ message: "title, content required" });
+
+  const userId = req.user.user_id;
+  const [r] = await pool.query(
+    "INSERT INTO tblboard (board_type, title, content, is_impo, creater) VALUES (?, ?, ?, ?, ?)",
+    [board_type, title, content, is_impo, user_id]
+  );
+  res.status(201).json({ user_id: r.user_id });
+});
+
+// 게시판 상세
+router.get("/board/view/:type/:id", async (req, res) => {
+  const type = req.params.type;
+  const id = parseInt(req.params.id, 10);
+
+  const [dup] = await pool.query(
+    `UPDATE tblboard 
+     SET view_count = view_count + 1 
+     WHERE is_deleted = 'N' AND board_type=? AND board_id=?`,
+    [type, id]
+  );
+
+  if (dup.length == 0){
+    return res.status(409).json({ message: "Board id is wrong" });
+  }
+
+  const [rows] = await pool.query(
+    `SELECT board_id, board_type, title, content, is_impo, is_deleted, creater, created_at, updater, updated_at, view_count, like_count
+     FROM tblboard
+     WHERE is_deleted = 'N'
+       AND board_type = ?
+       AND board_id= ?
+    `,
+    [type, id]
+  );
+
+  const row = rows[0];
+  if (!row) return res.status(404).json({ message: "Not found" });
+  res.json(row);
+
+});
+
+// 게시판 삭제 DELETE (소유자만) is_deleted를 Y로 업데이트처리 */
+router.delete("/board/:type/:id",
+  // requireAuth,
+  // requireOwner(getPostOwnerId),
+  async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const type = req.params.type;
+
+    await pool.query("UPDATE tblboard SET is_deleted = 'Y', updated_at = now() WHERE board_type=? AND board_id = ?", [type, id]);
+    // await pool.query("DELETE FROM tblboard WHERE board_id=?", [id]);
+    res.json({ ok: true });
+  }
+);
+
+// 게시판 수정
+router.put(
+  "/board/edit/:type/:id",
+  // requireAuth,
+  // requireOwner(getPostOwnerId),
+  async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    const board_type = req.params.type;
+    const { user_id, title, content, is_impo } = req.body || {};
+        
+    if (!title || !content)
+    return res.status(400).json({ message: "title, content required" });
+
+    await pool.query(
+      `UPDATE tblboard 
+       SET title=?, 
+          content=?, 
+          is_impo=?, 
+          updater=?, 
+          updated_at = now() 
+       WHERE board_type=? AND board_id = ?
+      `,
+      [title, content, is_impo, user_id, board_type, id]
+    );
+    res.json({ ok: true });
+  }
+);
+
+// 오늘 작성된 다이어리
+router.post("/today", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const offset = (page - 1) * size;
+
+  const { today } = req.body || {};
+  
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM tbldiary WHERE is_deleted = 'N' AND created_at = ? `,
+    [today]
+  );
+
+  const [rows] = await pool.query(
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+     FROM tbldiary
+     WHERE is_deleted = 'N'
+       AND created_at LIKE concat(?, '%')
+     LIMIT ? OFFSET ?`,
+    [today, size, offset]
+  );
+
+  res.json({ page, size, total, rows });
+});
+
+// 내가 쓴 다이어리
+router.post("/mydiarylist", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const offset = (page - 1) * size;
+
+  const { user_id } = req.body || {};
+  
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM tbldiary WHERE is_deleted = 'N' AND user_id = ? `,
+    [user_id]
+  );
+
+  const [rows] = await pool.query(
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+     FROM tbldiary
+     WHERE is_deleted = 'N'
+       AND user_id = ?
+     LIMIT ? OFFSET ?`,
+    [user_id, size, offset]
+  );
+
+  res.json({ page, size, total, rows });
+});
+
+// 내가 쓴 게시글 (notice, qa 등)
+router.post("/myboardlist", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const offset = (page - 1) * size;
+
+  const { user_id } = req.body || {};
+  
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(*) AS total FROM tblboard WHERE is_deleted = 'N' AND creater = ?`,
+    [user_id]
+  );
+
+  const [rows] = await pool.query(
+    `SELECT board_id, board_type, title, content, is_impo, is_deleted
+          , creater, created_at, updater, updated_at, view_count, like_count
+     FROM tblboard
+     WHERE is_deleted = 'N'
+       AND creater = ?
+     LIMIT ? OFFSET ?`,
+    [user_id, size, offset]
+  );
+
+  res.json({ page, size, total, rows });
+});
+
+
+
+export default router;
