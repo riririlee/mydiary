@@ -3,12 +3,15 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 export default function BoardView() {
     const { isAuth, user } = useAuth();
     const navigate = useNavigate();
     const params = useParams();
     const [board, setBoard] = useState({});
+
+    const { formatDate } = useDate();
     
     // 상세 가져오기
     const fetchBoard = async (e) => {
@@ -64,7 +67,8 @@ export default function BoardView() {
                 <div className="flex-grow"></div>
                 <div className="text-[10pt] text-gray-500">조회수 : {board.view_count}</div>
                 <div className="text-[10pt] text-gray-500">
-                    작성일 : {board.created_at}
+                    작성일 : {formatDate(board.created_at)} 
+                    {board.updated_at ? <> (최종수정일 : {formatDate(board.updated_at)})</> : '' }
                 </div>
             </div>
             <div className="p-2 text-center">

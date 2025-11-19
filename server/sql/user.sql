@@ -4,6 +4,7 @@ CREATE TABLE tblusers (
     user_name VARCHAR(100) NOT NULL,                -- 이름
     password VARCHAR(255) NOT NULL,            -- 비밀번호
     email VARCHAR(100) NOT NULL,               -- 이메일
+    userlevel VARCHAR(50) NOT NULL,              -- 유저등급(일반회원:U, 관리자:A)
     is_deleted VARCHAR(1) DEFAULT 'N',           -- 탈퇴여부 (N: 활성, Y: 탈퇴)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL,  -- 생성일
     updated_at TIMESTAMP -- 수정일

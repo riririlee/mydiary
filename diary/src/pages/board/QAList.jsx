@@ -1,9 +1,11 @@
 import { requestAPI } from "../../api/requestAPI";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../../hooks/AuthContext";
 
 export default function QAList() {
     const navigate = useNavigate();
+    const { isAuth, user } = useAuth();
     const [list, setList] = useState([]);
 
     const params = useParams();
@@ -33,7 +35,7 @@ export default function QAList() {
 
     return (
         <div>
-            <Link to={`/board/new/qa`} className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link>
+            {isAuth ? <Link to="/board/new/qa" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
             <table className="table-fixed w-full text-center">
                 <colgroup>
                     <col className="w-5" />

@@ -43,7 +43,7 @@ router.post("/register", async (req, res) => {
 router.post("/login", async (req, res) => {
   const { user_id, password } = req.body || {};
   const [rows] = await pool.query(
-    `SELECT userkey, user_id, user_name, password, email, is_deleted, created_at, updated_at
+    `SELECT userkey, user_id, user_name, password, email, userlevel, is_deleted, created_at, updated_at
      FROM tblusers
      WHERE is_deleted = 'N' AND user_id = ?`,
     [user_id]
@@ -52,7 +52,7 @@ router.post("/login", async (req, res) => {
   if (!user || user.password !== password) 
     return res.status(401).json({ message: "Invalid credentials" });
 
-  const payload = { user_id: user.user_id, email: user.email, user_name: user.user_name };
+  const payload = { user_id: user.user_id, userlevel:user.userlevel, email: user.email, user_name: user.user_name };
   setTokenCookie(res, payload);
   res.json(payload);
 });
