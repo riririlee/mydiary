@@ -6,12 +6,12 @@ import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
 export default function BoardView() {
-    const { isAuth, user } = useAuth();
     const navigate = useNavigate();
     const params = useParams();
     const [board, setBoard] = useState({});
-
-    const { formatDate } = useDate();
+    
+    const { isAuth, user } = useAuth();
+    const { formatDate, formatDateOnly } = useDate();
     
     // 상세 가져오기
     const fetchBoard = async (e) => {

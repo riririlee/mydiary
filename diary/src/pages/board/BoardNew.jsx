@@ -6,21 +6,15 @@ import { useAuth } from "../../hooks/AuthContext";
 
 export default function BoardNew() {
     const navigate = useNavigate();
-    const { isAuth, user } = useAuth();
     const params = useParams();
 
+    const { isAuth, user } = useAuth();
+    const { getCurrentDate, getCurrentDateOnly } = useDate();
+
     const [form, setForm] = useState({board_type:"", is_impo:"", title:"", content:""});
-        
-    let now = new Date();
-    let year = now.getFullYear();
-    let month = ("0" + (now.getMonth() + 1)).slice(-2);
-    let date = ("0" + now.getDate()).slice(-2);
-    
-    const formattedDate = year + '-' + month + '-' + date;
     
     const titleRef = useRef(null);
     const contentRef = useRef(null);
-
     const impoRef = useRef(null);
         
     const onChange = (e) => {
@@ -89,7 +83,7 @@ export default function BoardNew() {
             <div className="flex flex-col">
                 <div className="border-b space-x-2 m-1">
                     <p className="mt-2 p-1">제목 : <input type="text" ref={titleRef} name="title" className="border rounded min-w-165 p-1" /></p>                    
-                    <p className="mt-2 mb-2 p-1">날짜 : {formattedDate}</p>
+                    <p className="mt-2 mb-2 p-1">날짜 : {getCurrentDateOnly()}</p>
                     <p className="mt-2 mb-2 p-1">작성자 : {user.user_name}({user.user_id})</p>
                     {params.type == 'notice' ? (
                         <div ref={impoRef}>

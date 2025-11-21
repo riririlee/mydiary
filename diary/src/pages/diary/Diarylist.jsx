@@ -3,10 +3,13 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 export default function Diarylist() {
-    const { isAuth, user } = useAuth();
     const [diarys, setDiarys] = useState([]);
+
+    const { isAuth, user } = useAuth();
+    const { formatDate, formatDateOnly } = useDate();
     
     // 목록 가져오기
     const fetchDiarys = async () => {
@@ -19,13 +22,6 @@ export default function Diarylist() {
     }, []);
 
     // 글자 처리
-    const getTruncatedText = (text, length) => {
-        if(text == null || text == 'undefined'){
-            return '';
-        }
-        return text.slice(0, length); // 10자까지 자르기
-    };
-
     const getSliceText = (text, length) => {
         return text.slice(0, length) + '...'; // 10자까지 자르기  + "..."
     };
@@ -71,7 +67,7 @@ export default function Diarylist() {
                                 <span>조회수 : {item.view_count}</span>
                             </div>
                             <div className="text-[12pt] text-gray-500">
-                                <span>{getTruncatedText(item.created_at, 10)}</span>
+                                <span>{formatDateOnly(item.created_at)}</span>
                             </div>
                         </Link>
                     </div>

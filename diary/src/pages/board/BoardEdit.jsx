@@ -3,24 +3,18 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 export default function BoardEdit() {
     const navigate = useNavigate();
-    const { isAuth, user } = useAuth();
     const params = useParams();
 
     const [form, setForm] = useState({});
+    const { isAuth, user } = useAuth();
+    const { formatDate, getCurrentDateOnly } = useDate();
         
-    let now = new Date();
-    let year = now.getFullYear();
-    let month = ("0" + (now.getMonth() + 1)).slice(-2);
-    let date = ("0" + now.getDate()).slice(-2);
-    
-    const formattedDate = year + '-' + month + '-' + date;
-    
     const titleRef = useRef(null);
     const contentRef = useRef(null);
-
     const impoRef = useRef(null);
 
     const fetchForm = async () => {
@@ -94,7 +88,7 @@ export default function BoardEdit() {
             <div className="flex flex-col">
                 <div className="border-b space-x-2 m-1">
                     <p className="mt-2 p-1">제목 : <input type="text" ref={titleRef} defaultValue={form.title} name="title" className="border rounded min-w-165 p-1" /></p>                    
-                    <p className="mt-2 mb-2 p-1">날짜 : {formattedDate} (최종수정일 : {form.updated_at ? form.updated_at : form.created_at})</p>
+                    <p className="mt-2 mb-2 p-1">날짜 : {getCurrentDateOnly()} (최종수정일 : {form.updated_at ? formatDate(form.updated_at) : formatDate(form.created_at)})</p>
                     <p className="mt-2 mb-2 p-1">작성자 : {form.creater}</p>
                     {params.type == 'notice' ? (
                         <div ref={impoRef}>

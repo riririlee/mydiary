@@ -6,10 +6,10 @@ import { useDate } from "../../hooks/DateContext";
 
 export default function Notice() {
     const navigate = useNavigate();
-    const { isAuth, user } = useAuth();
     const [list, setList] = useState([]);
 
-    const { formatDate } = useDate();
+    const { isAuth, user } = useAuth();
+    const { formatDate, formatDateOnly } = useDate();
 
     // 목록 가져오기
     const fetchList = async () => {
@@ -20,14 +20,6 @@ export default function Notice() {
     useEffect(() => {
         fetchList();
     }, []);
-
-    // 글자 처리
-    const getTruncatedText = (text, length) => {
-        if(text == null || text == 'undefined'){
-            return '';
-        }
-        return text.slice(0, length); // 10자까지 자르기
-    };
 
     // 화면 이동 (상세)
     const getView = (type, btype, id) => {
@@ -68,7 +60,7 @@ export default function Notice() {
                             </td>
                             <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
                             <td className="p-2">{item.creater}</td>
-                            <td className="p-2">{getTruncatedText(item.created_at, 10)}</td>
+                            <td className="p-2">{formatDateOnly(item.created_at)}</td>
                             <td className="p-2">{item.view_count}</td>
                             <td className="p-2">{item.like_count}</td>
                         </tr>

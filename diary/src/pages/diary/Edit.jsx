@@ -3,10 +3,14 @@ import { useEffect } from "react";
 import { useState, useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { useDate } from "../../hooks/DateContext";
+
 export default function Edit() {
     const navigate = useNavigate();
     const param = useParams();
     const [diary, setDiary] = useState({title:"", content:""});
+
+    const { formatDate, getCurrentDateOnly } = useDate();
     
     let now = new Date();
     let year = now.getFullYear();
@@ -67,7 +71,7 @@ export default function Edit() {
             <div className="flex flex-col">
                 <div className="border-b space-x-2 m-1">
                     <p className="mt-2 p-1">제목 : <input type="text" ref={titleRef} name="title" className="border rounded min-w-165 p-1" defaultValue={diary.title} /></p>                    
-                    <p className="mt-2 mb-2 p-1">날짜 : {formattedDate} (최종수정일 : {diary.updated_at ? diary.updated_at : diary.created_at})</p>
+                    <p className="mt-2 mb-2 p-1">날짜 : {getCurrentDateOnly()} (최종수정일 : {diary.updated_at ? formatDate(diary.updated_at) : formatDate(diary.created_at)})</p>
                     <p className="mt-2 mb-2 p-1">작성자 : {diary.user_id}</p>
                 </div>
                 <textarea name="content" ref={contentRef} className="border rounded m-2 min-h-100 p-1" defaultValue={diary.content} />

@@ -3,16 +3,19 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 import img_heart_off from '../../img/icon/heart-off.png';
 
 export default function View() {
-    const { isAuth, user } = useAuth();
     const param = useParams();
     const navigate = useNavigate();
+    
     const [diary, setDiary] = useState({});
-
     const [like, setLike] = useState();
+
+    const { isAuth, user } = useAuth();
+    const { formatDate, formatDateOnly } = useDate();
 
     const goback = () => {
         navigate(-1);
@@ -70,8 +73,8 @@ export default function View() {
                 <div className="flex-grow"></div>
                 <div className="text-[10pt] text-gray-500">조회수 : {diary.view_count}</div>
                 <div className="text-[10pt] text-gray-500">
-                    작성일 : {diary.created_at}
-                    {diary.updated_at ? (<span className="ml-3">(수정일 : {diary.updated_at})</span>) : ''}
+                    작성일 : {formatDate(diary.created_at)}
+                    {diary.updated_at ? (<span className="ml-3">(수정일 : {formatDate(diary.updated_at)})</span>) : ''}
                 </div>
             </div>
             <div className="p-2 text-center min-h-[60vh]">

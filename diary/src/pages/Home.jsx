@@ -2,12 +2,15 @@ import { requestAPI } from "../api/requestAPI";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-export default function Home() {
+import { useDate } from "../hooks/DateContext";
 
+export default function Home() {
     const navigate = useNavigate();
 
     const [list, setList] = useState([]);
     const [diary, setDairy] = useState([]);
+
+    const { formatDate, formatDateOnly } = useDate();
     
     // 목록 가져오기
     const fetchList = async () => {
@@ -15,18 +18,11 @@ export default function Home() {
         setList(res.rows);
     };
 
-    let now = new Date();
-    let year = now.getFullYear();
-    let month = ("0" + (now.getMonth() + 1)).slice(-2);
-    let date = ("0" + now.getDate()).slice(-2);
-    
-    const formattedDate = year + '-' + month + '-' + date;
-    
     const fetchDiary = async () => {
         const diary = await requestAPI(`/posts/today`, {
             method: "POST",
             data: {
-                today: formattedDate
+                today: formatDateOnly()
             },
         });
         setDairy(diary.rows);
@@ -89,7 +85,7 @@ export default function Home() {
                                     </td>
                                     <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
                                     <td className="p-2">{item.creater}</td>
-                                    <td className="p-2">{getTruncatedText(item.created_at, 10)}</td>
+                                    <td className="p-2">{formatDateOnly(item.created_at)}</td>
                                 </tr>
                             ))}
                         </tbody>

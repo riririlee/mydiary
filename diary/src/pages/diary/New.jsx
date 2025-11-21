@@ -3,26 +3,22 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 export default function New() {
     const navigate = useNavigate();
-    const { isAuth, user } = useAuth();
 
+    const { isAuth, user } = useAuth();
+    const { getCurrentDate, getCurrentDateOnly } = useDate();
+
+    const [diary, setDiary] = useState({title:"", content:""});
+    const [form, setForm] = useState({title:"", content:""});
+    
     // if(!isAuth) {
     //     alert("로그인 후 이용 가능합니다.");
     //     navigate("/login");
     //     return ;
     // }
-
-    const [diary, setDiary] = useState({title:"", content:""});
-    const [form, setForm] = useState({title:"", content:""});
-    
-    let now = new Date();
-    let year = now.getFullYear();
-    let month = ("0" + (now.getMonth() + 1)).slice(-2);
-    let date = ("0" + now.getDate()).slice(-2);
-
-    const formattedDate = year + '-' + month + '-' + date;
 
     const titleRef = useRef();
     const contentRef = useRef();
@@ -74,7 +70,7 @@ export default function New() {
             <div className="flex flex-col">
                 <div className="border-b space-x-2 m-1">
                     <p className="mt-2 p-1">제목 : <input type="text" ref={titleRef} name="title" className="border rounded min-w-165 p-1" /></p>                    
-                    <p className="mt-2 mb-2 p-1">날짜 : {formattedDate}</p>
+                    <p className="mt-2 mb-2 p-1">날짜 : {getCurrentDateOnly()}</p>
                     <p className="mt-2 mb-2 p-1">작성자 : {user.user_name}({user.user_id})</p>
                 </div>
                 <textarea name="content" ref={contentRef} className="border rounded m-2 min-h-100 p-1" />

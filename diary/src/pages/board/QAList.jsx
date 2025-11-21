@@ -1,15 +1,18 @@
 import { requestAPI } from "../../api/requestAPI";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 export default function QAList() {
     const navigate = useNavigate();
-    const { isAuth, user } = useAuth();
-    const [list, setList] = useState([]);
-
     const params = useParams();
 
+    const [list, setList] = useState([]);
+    const { isAuth, user } = useAuth();
+    const { formatDate, formatDateOnly } = useDate();
+        
     // 목록 가져오기
     const fetchList = async () => {
         const res = await requestAPI(`/posts/board/list/qa`); // GET 메소드
@@ -19,14 +22,6 @@ export default function QAList() {
     useEffect(() => {
         fetchList();
     }, []);
-
-    // 글자 처리
-    const getTruncatedText = (text, length) => {
-        if(text == null || text == 'undefined'){
-            return '';
-        }
-        return text.slice(0, length); // 10자까지 자르기
-    };
 
     // 화면 이동 (상세)
     const getView = (type, btype, id) => {
@@ -67,7 +62,7 @@ export default function QAList() {
                             </td>
                             <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
                             <td className="p-2">{item.creater}</td>
-                            <td className="p-2">{getTruncatedText(item.created_at, 10)}</td>
+                            <td className="p-2">{formatDateOnly(item.created_at)}</td>
                             <td className="p-2">{item.view_count}</td>
                             <td className="p-2">{item.like_count}</td>
                         </tr>
