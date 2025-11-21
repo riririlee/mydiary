@@ -1,11 +1,21 @@
 const BASE_URL = "http://localhost:4000";
 
-export async function requestAPI(path, { method = "GET", data } = {}) {
-  const res = await fetch(`${BASE_URL}${path}`, {
+export async function requestAPI(path, { method = "GET", data, params } = {}) {
+  let url = `${BASE_URL}${path}`;
+
+  if (method.toUpperCase() === "GET" && params) {
+    const query = new URLSearchParams(params).toString();
+    if (query) url += `?${query}`;
+  }
+
+  const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: data ? JSON.stringify(data) : undefined,
+    body:
+      method.toUpperCase() !== "GET" && data
+        ? JSON.stringify(data)
+        : undefined,
   });
 
   // 응답 본문을 먼저 확보(텍스트 → JSON 시도)
@@ -20,5 +30,5 @@ export async function requestAPI(path, { method = "GET", data } = {}) {
     throw new Error(msg); // <- 여기서 서버가 보낸 원인(Invalid credentials 등)이 보임
   }
 
-  return raw;
+  return raw;  
 }

@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
         setUser(userInfo);
         setIsAuth(true);
         // localStorage 저장
-        localStorage.setItem("localUser", JSON.stringify(user));
+        localStorage.setItem("localUser", JSON.stringify(userInfo));
     };
 
     const logout = (userInfo) => {

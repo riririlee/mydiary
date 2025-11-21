@@ -53,6 +53,12 @@ router.get("/", async (req, res) => {
 /* 단건 조회: GET /posts/:id */
 router.get("/:id", async (req, res) => {
   const id = parseInt(req.params.id, 10);
+  const user_id = req.query.user_id;
+
+  if (!user_id) {
+    console.log("⚠️ user_id 존재하지 않음:", req.query);
+    return res.status(400).json({ error: "user_id가 필요함" });
+  }
 
   const [dup] = await pool.query(
     "UPDATE tbldiary SET view_count = view_count + 1 WHERE diary_id=?",
@@ -71,7 +77,28 @@ router.get("/:id", async (req, res) => {
   );
   const row = rows[0];
   if (!row) return res.status(404).json({ message: "Not found" });
-  res.json(row);
+
+  // 해당 글의 전체 좋아요 수 
+  const [cnt] = await pool.query(
+    `SELECT COUNT(like_id) as cnt 
+     FROM tbllike 
+     WHERE view_type = 'diary' AND view_num = ?`,
+    [id]
+  );
+  const likeCount = cnt[0].cnt;
+
+  // 로그인된 사용자의 해당 글 좋아요 여부 확인
+  const [tf] = await pool.query(
+    `SELECT CASE WHEN COUNT(like_id) > 0 THEN 1 ELSE 0 END as tf
+     FROM tbllike
+     WHERE view_type = 'diary'
+       AND view_num = ?
+       AND user_id = ?`,
+    [id, user_id]
+  );
+  const isLiked = tf[0].tf === 1;
+
+  res.json({row, like: {count: likeCount, isLiked: isLiked}});
 });
 
 /* 생성: POST /posts (로그인 필요) */
@@ -130,7 +157,6 @@ router.delete(
     res.json({ ok: true });
   }
 );
-
 
 // 게시판 목록
 router.get("/board/list/:type", async (req, res) => {
@@ -271,6 +297,43 @@ router.post("/today", async (req, res) => {
   );
 
   res.json({ page, size, total, rows });
+});
+
+// 좋아요 처리
+router.post("/like/:type/:id", requireAuth, async (req, res) => {
+  const type = req.params.type;
+  const id = parseInt(req.params.id, 10);
+  const { user_id } = req.body || {};
+
+  if (!user_id)
+    return res.status(400).json({ message: "user_id required" });
+
+  const [r] = await pool.query(
+    "INSERT INTO tbllike (user_id, view_type, view_num, created_at) VALUES (?, ?, ?, now())",
+    [user_id, type, id]
+  );
+  res.status(201).json({ user_id: r.user_id });
+});
+
+// 좋아요 취소처리
+router.post("/dislike/:type/:id", requireAuth, async (req, res) => {
+  const type = req.params.type;
+  const id = parseInt(req.params.id, 10);
+  const { user_id } = req.body || {};
+
+  if (!user_id)
+    return res.status(400).json({ message: "user_id required" });
+
+  const [r] = await pool.query(
+    `DELETE
+     FROM tbllike
+     WHERE view_type = ?
+       AND view_num = ?
+       AND user_id = ?`,
+    [type, id, user_id]
+  );
+
+  res.status(201).json({ user_id: r.user_id });
 });
 
 // 내가 쓴 다이어리

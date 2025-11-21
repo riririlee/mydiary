@@ -6,13 +6,14 @@ import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
 import img_heart_off from '../../img/icon/heart-off.png';
+import img_heart_on from '../../img/icon/heart-on.png';
 
 export default function View() {
     const param = useParams();
     const navigate = useNavigate();
     
     const [diary, setDiary] = useState({});
-    const [like, setLike] = useState();
+    const [like, setLike] = useState({count:0, isLiked:false}); // 로그인사용자자의 좋아요 여부, 토탈 좋아요
 
     const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
@@ -23,16 +24,26 @@ export default function View() {
 
     // 상세 가져오기
     const fetchDiary = async (e) => {
-        const res = await requestAPI(`/posts/${param.id}`); // GET 메소드
-        setDiary(res);
-
+        try {
+            const params = user.user_id ? { user_id: user.user_id } : {}; // user_id가 없으면 빈 객체
+            const res = await requestAPI(`/posts/${param.id}`, {
+                method: "GET",
+                params
+            }); // GET 메소드
+            console.log("응답", res);
+            setDiary(res.row);
+            setLike(res.like);
+        } catch (err) {
+            console.error("fetchDiary 오류", err);
+        }
+        
         // 게시글의 토탈 좋아요 숫자
         // 로그인한 사용자가 좋아요한 내역이 있는지 체크 -> 있으면 true, 없으면 false
     };
     
      useEffect(() => {
         fetchDiary();
-    }, [param.id]);
+    }, [param.id, user.user_id]);
 
     // 삭제처리
     const handleDelete = async () => {
@@ -59,8 +70,26 @@ export default function View() {
         } 
     };
 
-    const handleLike = () => {
-        alert("like");
+    const handleLike = async () => {
+        try {
+            const liketf = like.isLiked;
+            // 현재 true이면 좋아요한 상태, false면 좋아요가 아닌 상태
+            if(liketf) {
+                await requestAPI(`/posts/dislike/diary/${param.id}`, {
+                    method: "POST",
+                    data: { user_id: user.user_id },
+                });
+            } else {
+                await requestAPI(`/posts/like/diary/${param.id}`, {
+                    method: "POST",
+                    data: { user_id: user.user_id },
+                });
+            }
+            
+            fetchDiary(); // 좋아요 수 + isLiked 다시 가져오기
+        } catch (err) {
+            console.error("좋아요 오류:", err);
+        }        
     };
 
     return (
@@ -82,9 +111,10 @@ export default function View() {
             </div>
             <div className="flex items-center gap-1 justify-center">
                 <button onClick={handleLike}>
-                    <img src={img_heart_off} alt="like" className="w-6 h-6 object-contain" />
+                    {like.isLiked ? <img src={img_heart_on} alt="like" className="w-6 h-6 object-contain" />
+                    : <img src={img_heart_off} alt="like" className="w-6 h-6 object-contain" />}
                 </button>
-                <span className="text-sm leading-none">1</span>
+                <span className="text-sm leading-none">{like.count}</span>
             </div>
 
             {user.user_id !== diary.user_id ? (
