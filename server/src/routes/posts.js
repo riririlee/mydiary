@@ -312,6 +312,23 @@ router.post("/like/:type/:id", requireAuth, async (req, res) => {
     "INSERT INTO tbllike (user_id, view_type, view_num, created_at) VALUES (?, ?, ?, now())",
     [user_id, type, id]
   );
+  
+  let queryStr = "";
+  if( type == 'diary') {  
+    queryStr = "tbldiary SET like_count = like_count + 1 WHERE diary_id = ?";
+  } else if (type == 'notice' || type == 'qa') {
+    queryStr = "tblboard SET like_count = like_count + 1 WHERE board_type = " + type + " AND board_id = ?";
+  }
+
+  const [dup] = await pool.query(
+    `UPDATE ${queryStr}`,
+    [id]
+  );
+
+  if (dup.length == 0){
+    return res.status(409).json({ message: "id is wrong" });
+  }
+
   res.status(201).json({ user_id: r.user_id });
 });
 
@@ -332,6 +349,22 @@ router.post("/dislike/:type/:id", requireAuth, async (req, res) => {
        AND user_id = ?`,
     [type, id, user_id]
   );
+
+  let queryStr = "";
+  if( type == 'diary') {  
+    queryStr = "tbldiary SET like_count = like_count - 1 WHERE diary_id = ?";
+  } else if (type == 'notice' || type == 'qa') {
+    queryStr = "tblboard SET like_count = like_count - 1 WHERE board_type = " + type + " AND board_id = ?";
+  }
+
+  const [dup] = await pool.query(
+    `UPDATE ${queryStr}`,
+    [id]
+  );
+
+  if (dup.length == 0){
+    return res.status(409).json({ message: "id is wrong" });
+  }
 
   res.status(201).json({ user_id: r.user_id });
 });

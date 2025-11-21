@@ -10,7 +10,7 @@ export default function Home() {
     const [list, setList] = useState([]);
     const [diary, setDairy] = useState([]);
 
-    const { formatDate, formatDateOnly } = useDate();
+    const { getCurrentDateOnly, formatDateOnly } = useDate();
     
     // 목록 가져오기
     const fetchList = async () => {
@@ -18,11 +18,12 @@ export default function Home() {
         setList(res.rows);
     };
 
+    const todaydate = getCurrentDateOnly();
     const fetchDiary = async () => {
         const diary = await requestAPI(`/posts/today`, {
             method: "POST",
             data: {
-                today: formatDateOnly()
+                today: todaydate
             },
         });
         setDairy(diary.rows);
