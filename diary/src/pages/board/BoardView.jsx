@@ -5,27 +5,41 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
+import img_heart_off from '../../img/icon/heart-off.png';
+import img_heart_on from '../../img/icon/heart-on.png';
+
 export default function BoardView() {
     const navigate = useNavigate();
-    const params = useParams();
+    const param = useParams();
     const [board, setBoard] = useState({});
+    const [like, setLike] = useState({count:0, isLiked:false}); // 로그인사용자자의 좋아요 여부, 토탈 좋아요
     
     const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
     
     // 상세 가져오기
     const fetchBoard = async (e) => {
-        const res = await requestAPI(`/posts/board/view/${params.type}/${params.id}`); // GET 메소드
-        setBoard(res);
+        try {
+            const params = user.user_id ? { user_id: user.user_id } : {}; // user_id가 없으면 빈 객체
+            const res = await requestAPI(`/posts/board/view/${param.type}/${param.id}`, {
+                method: "GET",
+                params
+            }); // GET 메소드
+            console.log("응답", res);
+            setBoard(res.row);
+            setLike(res.like);
+        } catch (error) {
+            console.error("fetchBoard 오류", err);
+        }
     };
         
     useEffect(() => {
         fetchBoard();
-    }, [params.id]);
+    }, [param.id]);
 
     const goback = (e) => {
         e.preventDefault();
-        // navigate(`/${params.type}`);
+        // navigate(`/${param.type}`);
         navigate(-1);
     };
 
@@ -33,7 +47,7 @@ export default function BoardView() {
     const handleDelete = async () => {
         if(confirm("삭제하시겠습니까?")){
             try {
-                const board = await requestAPI(`/posts/board/${params.type}/${params.id}`, {
+                const board = await requestAPI(`/posts/board/${param.type}/${param.id}`, {
                     method: "DELETE",
                 });
 
@@ -43,7 +57,7 @@ export default function BoardView() {
                     return;
                 } else {
                     alert("삭제가 완료되었습니다.");
-                    navigate(`/${params.type}`);
+                    navigate(`/${param.type}`);
                 }
                     
             } catch (error) {
@@ -52,9 +66,33 @@ export default function BoardView() {
         }
     };
 
-    // 수정
-    const handleEdit = () => {
-        // board/edit/:type/:id
+    const handleLike = async () => {
+        try {
+            const userid = user.user_id;
+            if(userid != null && userid != ""){
+                const liketf = like.isLiked;
+                // 현재 true이면 좋아요한 상태, false면 좋아요가 아닌 상태
+                if(liketf) {
+                    await requestAPI(`/posts/dislike/${param.type}/${param.id}`, {
+                        method: "POST",
+                        data: { user_id: userid },
+                    });
+                } else {
+                    await requestAPI(`/posts/like/${param.type}/${param.id}`, {
+                        method: "POST",
+                        data: { user_id: userid },
+                    });
+                }
+
+                fetchBoard(); // 좋아요 수 + isLiked 다시 가져오기
+            } else {
+                alert("로그인한 사용자만 가능합니다. 로그인해주세요.");
+                return false;
+            }
+            
+        } catch (err) {
+            console.error("좋아요 오류:", err);
+        }        
     };
 
     return (
@@ -74,6 +112,13 @@ export default function BoardView() {
             <div className="p-2 text-center">
                 <div className="border-t mb-4 pt-4 min-h-100">{board.content}</div>
             </div>
+            <div className="flex items-center gap-1 justify-center">
+                <button onClick={handleLike}>
+                    {like.isLiked ? <img src={img_heart_on} alt="like" className="w-6 h-6 object-contain" />
+                        : <img src={img_heart_off} alt="like" className="w-6 h-6 object-contain" />}
+                </button>
+                <span className="text-sm leading-none">{like.count}</span>
+            </div>
 
             {user.user_id !== board.creater ? (
                 <>
@@ -88,7 +133,7 @@ export default function BoardView() {
                         <div onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-100">목록</div>
                         <div className="flex-grow"></div>
                         <div onClick={handleDelete} className="w-20 text-center border border-red-300 text-red-300 rounded m-2 p-1 hover:bg-gray-100">삭제</div>
-                        <Link to={`/board/edit/${params.type}/${params.id}`} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-100">수정</Link>
+                        <Link to={`/board/edit/${param.type}/${param.id}`} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-100">수정</Link>
                     </div>
                 </>
             )}

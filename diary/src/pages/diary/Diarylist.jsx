@@ -5,6 +5,9 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
+import img_view_cnt from "../../img/icon/view.png";
+import img_heart_on from '../../img/icon/heart-on.png';
+
 export default function Diarylist() {
     const [diarys, setDiarys] = useState([]);
 
@@ -59,12 +62,15 @@ export default function Diarylist() {
                                 </div> */}
                                 
                                 <div className="font-semibold flex-1 text-xl hover:underline">
-                                    {item.title.length > 10 ? getSliceText(item.title, 10) : item.title}
+                                    {item.title.length > 10 ? getSliceText(item.title, 15) : item.title}
                                 </div>
                             </div>
                             <div className="text-[12pt] text-gray-500 space-x-5">
-                                <span>{item.user_id}</span>
-                                <span>조회수 : {item.view_count}</span>
+                                <span className="flex items-center">
+                                    {item.user_id}
+                                    <img src={img_view_cnt} alt="view" className="w-5 h-5 m-2" /> {item.view_count}
+                                    <img src={img_heart_on} alt="like" className="w-4 h-4 m-2" />{item.like_count}
+                                </span>
                             </div>
                             <div className="text-[12pt] text-gray-500">
                                 <span>{formatDateOnly(item.created_at)}</span>

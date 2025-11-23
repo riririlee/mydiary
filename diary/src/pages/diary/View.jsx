@@ -43,7 +43,7 @@ export default function View() {
     
      useEffect(() => {
         fetchDiary();
-    }, [param.id, user.user_id]);
+    }, [param.id]);
 
     // 삭제처리
     const handleDelete = async () => {
@@ -72,21 +72,28 @@ export default function View() {
 
     const handleLike = async () => {
         try {
-            const liketf = like.isLiked;
-            // 현재 true이면 좋아요한 상태, false면 좋아요가 아닌 상태
-            if(liketf) {
-                await requestAPI(`/posts/dislike/diary/${param.id}`, {
-                    method: "POST",
-                    data: { user_id: user.user_id },
-                });
+            const userid = user.user_id;
+            if(userid != null && userid != ""){
+                const liketf = like.isLiked;
+                // 현재 true이면 좋아요한 상태, false면 좋아요가 아닌 상태
+                if(liketf) {
+                    await requestAPI(`/posts/dislike/diary/${param.id}`, {
+                        method: "POST",
+                        data: { user_id: userid },
+                    });
+                } else {
+                    await requestAPI(`/posts/like/diary/${param.id}`, {
+                        method: "POST",
+                        data: { user_id: userid },
+                    });
+                }
+
+                fetchDiary(); // 좋아요 수 + isLiked 다시 가져오기
             } else {
-                await requestAPI(`/posts/like/diary/${param.id}`, {
-                    method: "POST",
-                    data: { user_id: user.user_id },
-                });
+                alert("로그인한 사용자만 가능합니다. 로그인해주세요.");
+                return false;
             }
             
-            fetchDiary(); // 좋아요 수 + isLiked 다시 가져오기
         } catch (err) {
             console.error("좋아요 오류:", err);
         }        
@@ -112,7 +119,7 @@ export default function View() {
             <div className="flex items-center gap-1 justify-center">
                 <button onClick={handleLike}>
                     {like.isLiked ? <img src={img_heart_on} alt="like" className="w-6 h-6 object-contain" />
-                    : <img src={img_heart_off} alt="like" className="w-6 h-6 object-contain" />}
+                        : <img src={img_heart_off} alt="like" className="w-6 h-6 object-contain" />}
                 </button>
                 <span className="text-sm leading-none">{like.count}</span>
             </div>

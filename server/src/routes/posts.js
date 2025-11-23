@@ -55,11 +55,6 @@ router.get("/:id", async (req, res) => {
   const id = parseInt(req.params.id, 10);
   const user_id = req.query.user_id;
 
-  if (!user_id) {
-    console.log("⚠️ user_id 존재하지 않음:", req.query);
-    return res.status(400).json({ error: "user_id가 필요함" });
-  }
-
   const [dup] = await pool.query(
     "UPDATE tbldiary SET view_count = view_count + 1 WHERE diary_id=?",
     [id]
@@ -204,6 +199,7 @@ router.post("/board/new/:type", requireAuth, async (req, res) => {
 router.get("/board/view/:type/:id", async (req, res) => {
   const type = req.params.type;
   const id = parseInt(req.params.id, 10);
+  const user_id = req.query.user_id;
 
   const [dup] = await pool.query(
     `UPDATE tblboard 
@@ -226,10 +222,30 @@ router.get("/board/view/:type/:id", async (req, res) => {
     [type, id]
   );
 
+  // 해당 글의 전체 좋아요 수 
+  const [cnt] = await pool.query(
+    `SELECT COUNT(like_id) as cnt 
+     FROM tbllike 
+     WHERE view_type = ? AND view_num = ?`,
+    [type, id]
+  );
+  const likeCount = cnt[0].cnt;
+
+  // 로그인된 사용자의 해당 글 좋아요 여부 확인
+  const [tf] = await pool.query(
+    `SELECT CASE WHEN COUNT(like_id) > 0 THEN 1 ELSE 0 END as tf
+     FROM tbllike
+     WHERE view_type = ?
+       AND view_num = ?
+       AND user_id = ?`,
+    [type, id, user_id]
+  );
+  const isLiked = tf[0].tf === 1;
+
   const row = rows[0];
   if (!row) return res.status(404).json({ message: "Not found" });
-  res.json(row);
 
+  res.json({row, like: {count: likeCount, isLiked: isLiked}});
 });
 
 // 게시판 삭제 DELETE (소유자만) is_deleted를 Y로 업데이트처리 */
@@ -314,16 +330,17 @@ router.post("/like/:type/:id", requireAuth, async (req, res) => {
   );
   
   let queryStr = "";
-  if( type == 'diary') {  
-    queryStr = "tbldiary SET like_count = like_count + 1 WHERE diary_id = ?";
-  } else if (type == 'notice' || type == 'qa') {
-    queryStr = "tblboard SET like_count = like_count + 1 WHERE board_type = " + type + " AND board_id = ?";
+  let params = [];
+
+  if (type == "diary") {
+    queryStr = "UPDATE tbldiary SET like_count = like_count + 1 WHERE diary_id = ?";
+    params = [id];
+  } else if (type == "notice" || type == "qa") {
+    queryStr = "UPDATE tblboard SET like_count = like_count + 1 WHERE board_type = ? AND board_id = ?";
+    params = [type, id]; 
   }
 
-  const [dup] = await pool.query(
-    `UPDATE ${queryStr}`,
-    [id]
-  );
+  const [dup] = await pool.query(queryStr, params);
 
   if (dup.length == 0){
     return res.status(409).json({ message: "id is wrong" });
@@ -351,16 +368,17 @@ router.post("/dislike/:type/:id", requireAuth, async (req, res) => {
   );
 
   let queryStr = "";
-  if( type == 'diary') {  
-    queryStr = "tbldiary SET like_count = like_count - 1 WHERE diary_id = ?";
-  } else if (type == 'notice' || type == 'qa') {
-    queryStr = "tblboard SET like_count = like_count - 1 WHERE board_type = " + type + " AND board_id = ?";
+  let params = [];
+
+  if (type == "diary") {
+    queryStr = "UPDATE tbldiary SET like_count = like_count - 1 WHERE diary_id = ?";
+    params = [id];
+  } else if (type == "notice" || type == "qa") {
+    queryStr = "UPDATE tblboard SET like_count = like_count - 1 WHERE board_type = ? AND board_id = ?";
+    params = [type, id]; 
   }
 
-  const [dup] = await pool.query(
-    `UPDATE ${queryStr}`,
-    [id]
-  );
+  const [dup] = await pool.query(queryStr, params);
 
   if (dup.length == 0){
     return res.status(409).json({ message: "id is wrong" });
