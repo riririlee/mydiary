@@ -5,6 +5,7 @@ CREATE TABLE tbldiary (
     content LONGTEXT NOT NULL,                       -- 내용
     view_count INT DEFAULT 0,                    -- 조회수 (기본값: 0)
     like_count INT DEFAULT 0,                    -- 좋아요수 (기본값: 0)
+    is_locked VARCHAR(1) DEFAULT 'N'			 -- 잠금여부 (N: 공개, Y: 비공개)
     is_deleted VARCHAR(1) DEFAULT 'N',           -- 삭제여부 (N: 활성, Y: 탈퇴)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL, -- 생성일 (기본값: 현재 시간)
     updated_at TIMESTAMP -- 수정일 

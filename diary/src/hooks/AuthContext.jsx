@@ -5,7 +5,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
     const [isAuth, setIsAuth] = useState(false);
-    const [user, setUser] = useState({user_id : "", userlevel : "", email : "", user_name : ""});
+    const [user, setUser] = useState({user_id : "", user_type : "", email : "", user_name : ""});
 
     // 유저 정보를 가져오는 함수
     const fetchUser = async () => {

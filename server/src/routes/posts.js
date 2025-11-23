@@ -39,7 +39,7 @@ router.get("/", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
      FROM tbldiary p
        ${where}
      ORDER BY p.diary_id DESC
@@ -65,7 +65,7 @@ router.get("/:id", async (req, res) => {
   }
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
      FROM tbldiary p
      WHERE p.diary_id = ?`,
     [id]
@@ -98,14 +98,14 @@ router.get("/:id", async (req, res) => {
 
 /* 생성: POST /posts (로그인 필요) */
 router.post("/", requireAuth, async (req, res) => {
-  const { user_id, title, content } = req.body || {};
+  const { user_id, title, content, lock } = req.body || {};
   if (!title || !content)
     return res.status(400).json({ message: "title, content required" });
 
   const userId = req.user.user_id;
   const [r] = await pool.query(
-    "INSERT INTO tbldiary (user_id, title, content) VALUES (?, ?, ?)",
-    [user_id, title, content]
+    "INSERT INTO tbldiary (user_id, title, content, is_locked) VALUES (?, ?, ?, ?)",
+    [user_id, title, content, lock]
   );
   res.status(201).json({ user_id: r.user_id });
 });
@@ -126,15 +126,15 @@ router.put(
   // requireOwner(getPostOwnerId),
   async (req, res) => {
     const id = parseInt(req.params.id, 10);
-    const { title, content } = req.body || {};
+    const { title, content, lock } = req.body || {};
     if (!title || !content)
       return res
         .status(400)
         .json({ message: "title/content required" });
 
     await pool.query(
-      "UPDATE tbldiary SET title=?, content=?, updated_at = now() WHERE diary_id=?",
-      [title, content, id]
+      "UPDATE tbldiary SET title=?, content=?, is_locked=?, updated_at = now() WHERE diary_id=?",
+      [title, content, lock, id]
     );
     res.json({ ok: true });
   }
@@ -304,7 +304,7 @@ router.post("/today", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
      FROM tbldiary
      WHERE is_deleted = 'N'
        AND created_at LIKE concat(?, '%')
@@ -401,7 +401,7 @@ router.post("/mydiarylist", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
      FROM tbldiary
      WHERE is_deleted = 'N'
        AND user_id = ?

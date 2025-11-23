@@ -9,6 +9,7 @@ export default function MyHome() {
                     <Link to="/mypage" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">내 정보 수정</Link>
                     <Link to="/mypage/mydiarylist" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">내 다이어리</Link>
                     <Link to="/mypage/myboardlist" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">내 게시판 글</Link>
+                    <Link to="" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">좋아요 목록</Link>
                 </div>
             </div>
         </div>

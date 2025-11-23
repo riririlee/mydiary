@@ -20,8 +20,9 @@ export default function New() {
     //     return ;
     // }
 
-    const titleRef = useRef();
-    const contentRef = useRef();
+    const titleRef = useRef(null);
+    const contentRef = useRef(null);
+    const lockRef = useRef(null);
     
     const onChange = (e) => {
         const { name, value } = e.target;
@@ -36,6 +37,8 @@ export default function New() {
     const handleSubmit = async () => {
         const title = titleRef.current.value;
         const content = contentRef.current.value;
+        const lock = lockRef.current.querySelector('input[name="lock"]:checked');
+        const lockVal = lock ? lock.value : null;
 
         if(title == '' || title == null){
             alert("제목을 입력해주세요.");
@@ -45,6 +48,9 @@ export default function New() {
             alert("내용을 입력해주세요.");
             contentRef.current.focus();
             return ;
+        } else if(lockVal == '' || lockVal == null) {
+            alert("공개여부를 설정해주세요.");
+            return ;
         }
 
         const diary = await requestAPI("/posts", {
@@ -52,7 +58,8 @@ export default function New() {
             data: {
                 user_id : user.user_id,
                 title: title,
-                content: content
+                content: content,
+                lock: lockVal
             },
         });
 
@@ -72,6 +79,13 @@ export default function New() {
                     <p className="mt-2 p-1">제목 : <input type="text" ref={titleRef} name="title" className="border rounded min-w-165 p-1" /></p>                    
                     <p className="mt-2 mb-2 p-1">날짜 : {getCurrentDateOnly()}</p>
                     <p className="mt-2 mb-2 p-1">작성자 : {user.user_name}({user.user_id})</p>
+                    <div ref={lockRef}>
+                        <p className="mt-2 mb-2 p-1">
+                            공개여부
+                            <label className="px-1"><input type="radio" name="lock" value="N" defaultChecked={true} /><span className="px-1">공개</span></label>
+                            <label className="px-2"><input type="radio" name="lock" value="Y" /><span className="px-1">비공개</span></label>
+                        </p>
+                    </div>
                 </div>
                 <textarea name="content" ref={contentRef} className="border rounded m-2 min-h-100 p-1" />
             </div>

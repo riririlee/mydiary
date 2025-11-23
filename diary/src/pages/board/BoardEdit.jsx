@@ -19,7 +19,7 @@ export default function BoardEdit() {
 
     const fetchForm = async () => {
         const res = await requestAPI(`/posts/board/view/${params.type}/${params.id}`); // GET 메소드
-        setForm(res);
+        setForm(res.row);
     };
         
     useEffect(() => {

@@ -50,9 +50,6 @@ export default function BoardNew() {
             impo = impoRef.current.querySelector('input[name="impo"]:checked');
             impoVal = impo ? impo.value : null;
 
-            console.log(impo);
-            console.log(impoVal);
-
             if(impoVal  == '' || impoVal == null) {
                 alert("공지여부를 확인해주세요.");
                 impoRef.current.focus();

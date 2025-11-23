@@ -2,7 +2,10 @@ import { requestAPI } from "../api/requestAPI";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { useAuth } from "../hooks/AuthContext";
 import { useDate } from "../hooks/DateContext";
+
+import img_lock from '../img/icon/lock.png';
 
 export default function Home() {
     const navigate = useNavigate();
@@ -10,6 +13,7 @@ export default function Home() {
     const [list, setList] = useState([]);
     const [diary, setDairy] = useState([]);
 
+    const { isAuth, user } = useAuth();
     const { getCurrentDateOnly, formatDateOnly } = useDate();
     
     // 목록 가져오기
@@ -43,11 +47,16 @@ export default function Home() {
     };
 
     // 화면 이동 (상세)
-    const getView = (type, btype, id) => {
-        if(type == 'board') {
-            navigate("/board/view/"+btype+"/"+id);
-        } else if(type == 'diary') {
-            navigate("/posts/"+id);
+    const getViewBoard = (type, btype, id) => {
+        navigate("/board/view/"+btype+"/"+id);
+    };
+
+    const getViewDiary = (isLocked, id, userid) => {
+        if(isLocked == "Y" && (user.user_id == null || userid != user.user_id)){
+            alert("비공개 일기장입니다.");
+            return ;
+        } else {
+            navigate("/diary/view/"+id);
         }
     };
 
@@ -76,7 +85,7 @@ export default function Home() {
                         </thead>
                         <tbody>
                             {list.map((item, idx) => (                                
-                                <tr onClick={() => getView('board', item.board_type, item.board_id)} key={idx} className="border-b border-gray-300 hover:bg-gray-200 cursor-pointer">
+                                <tr onClick={() => getViewBoard('board', item.board_type, item.board_id)} key={idx} className="border-b border-gray-300 hover:bg-gray-200 cursor-pointer">
                                     <td className="p-2">
                                         {item.is_impo == 'Y' ? (
                                             <span className="rounded bg-red-500 text-white font-bold p-1">공지</span>
@@ -118,9 +127,14 @@ export default function Home() {
                         <tbody>
                             {diary.length > 0 ? (
                                 diary.map((item, index) => (
-                                    <tr onClick={() => getView('diary', '', item.diary_id)} key={index} className="border-b border-gray-300 hover:bg-gray-200">
+                                    <tr onClick={() => getViewDiary(item.is_locked, item.diary_id, item.user_id)} key={index} className="border-b border-gray-300 hover:bg-gray-200">
                                         <td className="p-2">{index+1}</td>
-                                        <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
+                                        <td className="p-2">
+                                            <div className="flex items-center justify-center gap-1 truncate overflow-hidden whitespace-nowrap">
+                                                {item.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-3 h-3 mr-2" /> : ""}
+                                                {item.title}
+                                            </div>
+                                        </td>
                                         <td className="p-2">{item.user_id}</td>
                                         <td className="p-2">{item.view_count}</td>
                                     </tr>

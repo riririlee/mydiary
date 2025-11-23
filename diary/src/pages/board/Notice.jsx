@@ -28,7 +28,7 @@ export default function Notice() {
 
     return (
         <div>
-            {isAuth && user.userlevel == 'A' ? <Link to="/board/new/notice" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
+            {isAuth && user.user_type == 'A' ? <Link to="/board/new/notice" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
             <table className="table-fixed w-full text-center">
                 <colgroup>
                     <col className="w-5" />
