@@ -3,13 +3,16 @@ import { requestAPI } from "../../api/requestAPI";
 import { useState, useEffect } from "react";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 import img_lock from '../../img/icon/lock.png';
 
 export default function MyDiaryList() {
     const navigate = useNavigate();
-    const { isAuth, user } = useAuth();
     const [list, setList] = useState([]);
+
+    const { isAuth, user } = useAuth();
+    const { formatDateOnly } = useDate();
         
     const goback = () => {
         navigate('/myhome');
@@ -31,18 +34,6 @@ export default function MyDiaryList() {
 
     const openView = (id) => {
         navigate("/diary/view/" + id);
-    };
-
-    // 글자 처리
-    const getTruncatedText = (text, length) => {
-        if(text == null || text == 'undefined'){
-            return '';
-        }
-        return text.slice(0, length); // 10자까지 자르기
-    };
-
-    const getSliceText = (text, length) => {
-        return text.slice(0, length) + '...'; // 10자까지 자르기  + "..."
     };
 
     return (        
@@ -83,8 +74,8 @@ export default function MyDiaryList() {
                                     </div>
                                 </td>
                                 <td className="p-2">{item.user_id}</td>
-                                <td className="p-2">{getTruncatedText(item.created_at, 10)}</td>
-                                <td className="p-2">{getTruncatedText(item.updated_at, 10)}</td>
+                                <td className="p-2">{formatDateOnly(item.created_at, 10)}</td>
+                                <td className="p-2">{formatDateOnly(item.updated_at, 10)}</td>
                                 <td className="p-2">{item.view_count}</td>
                                 <td className="p-2">{item.like_count}</td>
                             </tr>

@@ -21,6 +21,7 @@ import MyHome from "./pages/mypage/MyHome";
 import Mypage from "./pages/mypage/Mypage";
 import MyDiaryList from "./pages/mypage/MyDiaryList";
 import MyBoardList from "./pages/mypage/MyBoardList";
+import MyLikeList from "./pages/mypage/MyLikeList";
 
 import AdminHome from "./pages/admin/AdminHome";
 import UsersList from "./pages/admin/UsersList";
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="mypage" element={<Mypage />} />
         <Route path="mypage/mydiarylist" element={<MyDiaryList />} />
         <Route path="mypage/myboardlist" element={<MyBoardList />} />
+        <Route path="mypage/mylikelist" element={<MyLikeList />} />
 
         <Route path="notice" element={<Notice />} />
         <Route path="qa" element={<QAList />} />

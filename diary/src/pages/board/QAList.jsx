@@ -5,6 +5,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
+import img_lock from '../../img/icon/lock.png';
+
 export default function QAList() {
     const navigate = useNavigate();
     const params = useParams();
@@ -60,7 +62,12 @@ export default function QAList() {
                                     <input type="checkbox" />
                                 )}
                             </td>
-                            <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
+                            <td className="p-2">
+                                <div className="flex items-center justify-center gap-1 truncate overflow-hidden whitespace-nowrap">
+                                    {item.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-4 h-4 mr-2" /> : ""}
+                                    {item.title}
+                                </div>
+                            </td>
                             <td className="p-2">{item.creater}</td>
                             <td className="p-2">{formatDateOnly(item.created_at)}</td>
                             <td className="p-2">{item.view_count}</td>

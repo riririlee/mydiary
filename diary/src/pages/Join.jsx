@@ -116,7 +116,7 @@ export default function Join() {
                         <tr>
                             <td className="w-20 p-3 text-right font-bold text-md">비밀번호 확인</td>
                             <td colSpan={2} className="w-50 p-3 text-left">
-                                <input type="text" ref={pwd2Ref} name="pwd2" className="w-full border border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none px-3 py-2" />
+                                <input type="password" ref={pwd2Ref} name="pwd2" className="w-full border border-neutral-300 rounded-lg focus:border-neutral-900 focus:outline-none px-3 py-2" />
                             </td>
                         </tr>
                         <tr>

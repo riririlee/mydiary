@@ -15,7 +15,8 @@ export default function BoardEdit() {
         
     const titleRef = useRef(null);
     const contentRef = useRef(null);
-    const impoRef = useRef(null);
+    const impoRef = useRef(null); // 공지여부
+    const lockRef = useRef(null); // 공개여부
 
     const fetchForm = async () => {
         const res = await requestAPI(`/posts/board/view/${params.type}/${params.id}`); // GET 메소드
@@ -39,6 +40,8 @@ export default function BoardEdit() {
     const handleSubmit = async () => {
         const title = titleRef.current.value;
         const content = contentRef.current.value;
+        const lock = lockRef.current.querySelector('input[name="lock"]:checked');
+        const lockVal = lock ? lock.value : null;
 
         let impo = null;
         let impoVal = "N";
@@ -50,6 +53,9 @@ export default function BoardEdit() {
         } else if(content == '' || content == null){
             alert("내용을 입력해주세요.");
             contentRef.current.focus();
+            return ;
+        } else if(lockVal == '' || lockVal == null) {
+            alert("공개여부를 설정해주세요.");
             return ;
         }
 
@@ -70,7 +76,8 @@ export default function BoardEdit() {
                 user_id : user.user_id,
                 title: title,
                 content: content,
-                is_impo: impoVal
+                is_impo: impoVal,
+                is_locked: lockVal
             },
         });
 
@@ -104,7 +111,20 @@ export default function BoardEdit() {
                             </label>
                         </p>
                         </div>
-                    ): ''}                    
+                    ): ''}
+                    <div ref={lockRef}>
+                        <p className="mt-2 mb-2 p-1">
+                            공개여부
+                            <label className="px-2">
+                                <input type="radio" name="lock" value="N" checked={form.is_locked == 'N' ? true : false} onChange={(e) => setForm({ ...form, is_locked: e.target.value })}/>
+                                <span className="px-1">공개</span>
+                            </label>
+                            <label className="px-2">
+                                <input type="radio" name="lock" value="Y" checked={form.is_locked == 'Y' ? true : false} onChange={(e) => setForm({ ...form, is_locked: e.target.value })}/>
+                                <span className="px-1">비공개</span>
+                            </label>
+                        </p>
+                    </div>
                 </div>
                 <textarea name="content" ref={contentRef} defaultValue={form.content} className="border rounded m-2 min-h-100 p-1" />
             </div>

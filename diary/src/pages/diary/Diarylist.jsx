@@ -66,6 +66,11 @@ export default function Diarylist() {
                     내 글만 보기
                 </span>
                 <div className="flex-grow"></div>
+                <select>
+                    <option>전체</option>
+                    <option>제목</option>
+                    <option>내용</option>
+                </select>
                 <input type="text" className="border rounded-lg p-1" />
                 <button className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>               
             </div>

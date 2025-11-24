@@ -3,12 +3,14 @@ import { requestAPI } from "../../api/requestAPI";
 import { useState, useEffect } from "react";
 
 import { useAuth } from "../../hooks/AuthContext";
+import { useDate } from "../../hooks/DateContext";
 
 export default function MyBoardList() {
     const navigate = useNavigate();
     const [list, setList] = useState([]);
     
     const { isAuth, user } = useAuth();
+    const { formatDateOnly } = useDate();
         
     const goback = () => {
         navigate('/myhome');
@@ -30,18 +32,6 @@ export default function MyBoardList() {
 
     const openView = (type, id) => {
         navigate("/board/view/" + type + "/" + id);
-    };
-
-    // 글자 처리
-    const getTruncatedText = (text, length) => {
-        if(text == null || text == 'undefined'){
-            return '';
-        }
-        return text.slice(0, length); // 10자까지 자르기
-    };
-
-    const getSliceText = (text, length) => {
-        return text.slice(0, length) + '...'; // 10자까지 자르기  + "..."
     };
 
     return (    
@@ -82,8 +72,8 @@ export default function MyBoardList() {
                                 </td>
                                 <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
                                 <td className="p-2">{item.creater}</td>
-                                <td className="p-2">{getTruncatedText(item.created_at, 10)}</td>
-                                <td className="p-2">{getTruncatedText(item.updated_at, 10)}</td>
+                                <td className="p-2">{formatDateOnly(item.created_at, 10)}</td>
+                                <td className="p-2">{formatDateOnly(item.updated_at, 10)}</td>
                                 <td className="p-2">{item.view_count}</td>
                                 <td className="p-2">{item.like_count}</td>
                             </tr>

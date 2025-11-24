@@ -4,7 +4,8 @@ CREATE TABLE tblboard (
     board_type VARCHAR(255) NOT NULL,
     title VARCHAR(255) NOT NULL,
     content LONGTEXT NOT NULL,
-    is_impo VARCHAR(1) DEFAULT 'N',                       -- 내용
+    is_impo VARCHAR(1) DEFAULT 'N',                       -- 공지여부
+    is_locked VARCHAR(1) DEFAULT 'N',                       -- 잠금여부
     view_count INT DEFAULT 0,                    -- 조회수 (기본값: 0)
     like_count INT DEFAULT 0,                    -- 좋아요수 (기본값: 0)
     is_deleted VARCHAR(1) DEFAULT 'N',

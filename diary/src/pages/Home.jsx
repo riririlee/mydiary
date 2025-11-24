@@ -37,14 +37,6 @@ export default function Home() {
         fetchList();
         fetchDiary();
     }, []);
-    
-    // 글자 처리
-    const getTruncatedText = (text, length) => {
-        if(text == null || text == 'undefined'){
-            return '';
-        }
-        return text.slice(0, length); // 10자까지 자르기
-    };
 
     // 화면 이동 (상세)
     const getViewBoard = (type, btype, id) => {

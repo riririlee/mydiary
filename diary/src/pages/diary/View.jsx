@@ -30,7 +30,6 @@ export default function View() {
                 method: "GET",
                 params
             }); // GET 메소드
-            console.log("응답", res);
             setDiary(res.row);
             setLike(res.like);
         } catch (err) {
@@ -128,7 +127,7 @@ export default function View() {
                 <>
                     <div className="flex">
                         <div className="flex-grow"></div>
-                        <Link to="/diarylist" className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-100">목록</Link>
+                        <div onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-100">목록</div>
                     </div>
                 </>
             ) : (

@@ -65,7 +65,8 @@ router.get("/:id", async (req, res) => {
   }
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted
+          , created_at, updated_at
      FROM tbldiary p
      WHERE p.diary_id = ?`,
     [id]
@@ -167,7 +168,8 @@ router.get("/board/list/:type", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT board_id, board_type, title, content, is_impo, is_deleted, creater, created_at, updater, updated_at, view_count, like_count
+    `SELECT board_id, board_type, title, content, is_impo, is_locked, is_deleted
+          , creater, created_at, updater, updated_at, view_count, like_count
      FROM tblboard
      WHERE is_deleted = 'N'
        AND board_type = ?
@@ -182,15 +184,15 @@ router.get("/board/list/:type", async (req, res) => {
 // 게시판 작성 POST  (로그인 필요)
 router.post("/board/new/:type", requireAuth, async (req, res) => {
   const board_type = req.params.type;
-  const { user_id, title, content, is_impo } = req.body || {};
+  const { user_id, title, content, is_impo, is_locked } = req.body || {};
 
   if (!title || !content)
     return res.status(400).json({ message: "title, content required" });
 
   const userId = req.user.user_id;
   const [r] = await pool.query(
-    "INSERT INTO tblboard (board_type, title, content, is_impo, creater) VALUES (?, ?, ?, ?, ?)",
-    [board_type, title, content, is_impo, user_id]
+    "INSERT INTO tblboard (board_type, title, content, is_impo, is_locked, creater) VALUES (?, ?, ?, ?, ?, ?)",
+    [board_type, title, content, is_impo, is_locked, user_id]
   );
   res.status(201).json({ user_id: r.user_id });
 });
@@ -213,7 +215,8 @@ router.get("/board/view/:type/:id", async (req, res) => {
   }
 
   const [rows] = await pool.query(
-    `SELECT board_id, board_type, title, content, is_impo, is_deleted, creater, created_at, updater, updated_at, view_count, like_count
+    `SELECT board_id, board_type, title, content, is_impo, is_locked, is_deleted
+          , creater, created_at, updater, updated_at, view_count, like_count
      FROM tblboard
      WHERE is_deleted = 'N'
        AND board_type = ?
@@ -270,21 +273,22 @@ router.put(
   async (req, res) => {
     const id = parseInt(req.params.id, 10);
     const board_type = req.params.type;
-    const { user_id, title, content, is_impo } = req.body || {};
+    const { user_id, title, content, is_impo, is_locked } = req.body || {};
         
     if (!title || !content)
     return res.status(400).json({ message: "title, content required" });
 
     await pool.query(
       `UPDATE tblboard 
-       SET title=?, 
-          content=?, 
-          is_impo=?, 
-          updater=?, 
-          updated_at = now() 
+       SET title=?,
+          content=?,
+          is_impo=?,
+          is_locked=?,
+          updater=?,
+          updated_at = now()
        WHERE board_type=? AND board_id = ?
       `,
-      [title, content, is_impo, user_id, board_type, id]
+      [title, content, is_impo, is_locked, user_id, board_type, id]
     );
     res.json({ ok: true });
   }
@@ -304,7 +308,8 @@ router.post("/today", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted
+          , created_at, updated_at
      FROM tbldiary
      WHERE is_deleted = 'N'
        AND created_at LIKE concat(?, '%')
@@ -401,7 +406,8 @@ router.post("/mydiarylist", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
+    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted
+          , created_at, updated_at
      FROM tbldiary
      WHERE is_deleted = 'N'
        AND user_id = ?
@@ -433,6 +439,44 @@ router.post("/myboardlist", async (req, res) => {
        AND creater = ?
      LIMIT ? OFFSET ?`,
     [user_id, size, offset]
+  );
+
+  res.json({ page, size, total, rows });
+});
+
+// 내가 좋아요한 글
+router.post("/mylikelist", async (req, res) => {
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const offset = (page - 1) * size;
+
+  const { user_id } = req.body || {};
+
+  const [[{ total }]] = await pool.query(
+    `SELECT COUNT(like_id) AS total FROM tbllike WHERE user_id = ?`,
+    [user_id]
+  );
+
+  const [rows] = await pool.query(
+    `SELECT t.like_id, t.user_id, t.view_type, t.view_num, t.liked_at, t.id, t.title, t.creater, t.posted_at
+     FROM (
+      SELECT li.like_id, li.user_id, li.view_type, li.view_num, li.created_at AS liked_at
+           , di.diary_id AS id, di.title, di.user_id AS creater, di.created_at AS posted_at
+      FROM tbllike li
+        LEFT OUTER JOIN tbldiary di ON li.view_num = di.diary_id
+      WHERE li.view_type = 'diary'
+        AND li.user_id = ?
+      UNION ALL
+      SELECT li.like_id, li.user_id, li.view_type, li.view_num, li.created_at AS liked_at
+           , bo.board_id AS id, bo.title, bo.creater, bo.created_at AS posted_at
+      FROM tbllike li
+        LEFT OUTER JOIN tblboard bo ON li.view_num = bo.board_id
+      WHERE li.view_type != 'diary'
+        AND li.user_id = ?
+    ) AS t 
+    ORDER BY t.liked_at DESC
+    LIMIT ? OFFSET ?`,
+    [user_id, user_id, size, offset]
   );
 
   res.json({ page, size, total, rows });

@@ -12,11 +12,12 @@ export default function BoardNew() {
     const { isAuth, user } = useAuth();
     const { getCurrentDate, getCurrentDateOnly } = useDate();
 
-    const [form, setForm] = useState({board_type:"", is_impo:"", title:"", content:""});
+    const [form, setForm] = useState({});
     
     const titleRef = useRef(null);
     const contentRef = useRef(null);
-    const impoRef = useRef(null);
+    const impoRef = useRef(null); // 공지여부
+    const lockRef = useRef(null); // 공개여부
         
     const onChange = (e) => {
         const { name, value } = e.target;
@@ -31,6 +32,8 @@ export default function BoardNew() {
     const handleSubmit = async () => {
         const title = titleRef.current.value;
         const content = contentRef.current.value;
+        const lock = lockRef.current.querySelector('input[name="lock"]:checked');
+        const lockVal = lock ? lock.value : null;
 
         let impo = null;
         let impoVal = "N";
@@ -42,6 +45,9 @@ export default function BoardNew() {
         } else if(content == '' || content == null){
             alert("내용을 입력해주세요.");
             contentRef.current.focus();
+            return ;
+        } else if(lockVal == '' || lockVal == null) {
+            alert("공개여부를 설정해주세요.");
             return ;
         }
 
@@ -63,7 +69,8 @@ export default function BoardNew() {
                 user_id : user.user_id,
                 title: title,
                 content: content,
-                is_impo: impoVal
+                is_impo: impoVal,
+                is_locked: lockVal
             },
         });
 
@@ -85,13 +92,20 @@ export default function BoardNew() {
                     <p className="mt-2 mb-2 p-1">작성자 : {user.user_name}({user.user_id})</p>
                     {params.type == 'notice' ? (
                         <div ref={impoRef}>
-                        <p className="mt-2 mb-2 p-1">
-                            공지여부
-                            <label className="px-2"><input type="radio" name="impo" value="Y" /><span className="px-1">Y</span></label>
-                            <label className="px-1"><input type="radio" name="impo" value="N" defaultChecked={true} /><span className="px-1">N</span></label>
-                        </p>
+                            <p className="mt-2 mb-2 p-1">
+                                공지여부
+                                <label className="px-2"><input type="radio" name="impo" value="Y" /><span className="px-1">Y</span></label>
+                                <label className="px-1"><input type="radio" name="impo" value="N" defaultChecked={true} /><span className="px-1">N</span></label>
+                            </p>
                         </div>
-                    ): ''}                    
+                    ): ""}
+                    <div ref={lockRef}>
+                        <p className="mt-2 mb-2 p-1">
+                            공개여부
+                            <label className="px-1"><input type="radio" name="lock" value="N" defaultChecked={true} /><span className="px-1">공개</span></label>
+                            <label className="px-2"><input type="radio" name="lock" value="Y" /><span className="px-1">비공개</span></label>
+                        </p>
+                    </div>
                 </div>
                 <textarea name="content" ref={contentRef} className="border rounded m-2 min-h-100 p-1" />
             </div>
