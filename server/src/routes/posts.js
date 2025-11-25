@@ -440,9 +440,11 @@ router.post("/myboardlist", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT board_id, board_type, title, content, is_impo, is_deleted
-          , creater, created_at, updater, updated_at, view_count, like_count
-     FROM tblboard
+    `SELECT board_id, board_type, title, content, is_impo, is_deleted, is_locked
+          , view_count, like_count
+          , (SELECT user_name FROM tblusers WHERE user_id = tb.creater) AS user_name
+          , creater, created_at, updater, updated_at
+     FROM tblboard tb
      WHERE is_deleted = 'N'
        AND creater = ?
      LIMIT ? OFFSET ?`,
@@ -490,6 +492,44 @@ router.post("/mylikelist", async (req, res) => {
   res.json({ page, size, total, rows });
 });
 
+router.put(
+  "/:type/chkdelete",
+  // requireAuth,
+  // requireOwner(getPostOwnerId),
+  async (req, res) => {
+    const type = req.params.type;
+    const { user_id, chkid } = req.body || {};
 
+    if (!chkid || chkid.length === 0) return res.status(400).json({ message: "삭제할 ID가 없습니다." });
+    if (!user_id) return res.status(400).json({ message: "user_id required" });
+
+    const ids = chkid.map(() => "?").join(",");
+
+    let queryStr = "";
+
+    if (type == "diary") {
+      queryStr = `UPDATE tbldiary 
+        SET is_deleted = 'Y',
+            updated_at = now()
+        WHERE diary_id IN (${ids})
+      `;
+    } else {
+      queryStr = `UPDATE tblboard 
+        SET is_deleted = 'Y',
+            updater = ?,
+            updated_at = now()
+        WHERE board_id IN (${ids})
+      `;
+    }
+
+    const [dup] = await pool.query(queryStr, [user_id, ...chkid]);
+
+    if (dup.length == 0){
+      return res.status(409).json({ message: "id is wrong" });
+    }
+
+    res.json({ ok: true });
+  }
+);
 
 export default router;

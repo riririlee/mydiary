@@ -35,8 +35,7 @@ export default function QAList() {
             {isAuth ? <Link to="/board/new/qa" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
             <table className="table-fixed w-full text-center">
                 <colgroup>
-                    <col className="w-5" />
-                    <col className="w-25" />
+                    <col className="w-30" />
                     <col className="w-10" />
                     <col className="w-15" />
                     <col className="w-15" />
@@ -44,7 +43,6 @@ export default function QAList() {
                 </colgroup>
                 <thead className="border-b">
                     <tr>
-                        <th className="p-2"></th>
                         <th className="p-2">제목</th>
                         <th className="p-2">작성자</th>
                         <th className="p-2">작성일</th>
@@ -55,13 +53,6 @@ export default function QAList() {
                 <tbody>
                     {list.map(item => (
                         <tr onClick={() => getView('board', item.board_type, item.board_id)} key={item.board_id} className="border-b border-gray-300 hover:bg-gray-200">
-                            <td className="p-2">
-                                {item.is_impo == 'Y' ? (
-                                    <span className="rounded bg-red-500 text-white font-bold p-1">공지</span>
-                                ) : (
-                                    <input type="checkbox" />
-                                )}
-                            </td>
                             <td className="p-2">
                                 <div className="flex items-center justify-center gap-1 truncate overflow-hidden whitespace-nowrap">
                                     {item.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-4 h-4 mr-2" /> : ""}
