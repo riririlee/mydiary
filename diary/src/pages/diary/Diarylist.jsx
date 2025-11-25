@@ -8,7 +8,9 @@ import { useDate } from "../../hooks/DateContext";
 import img_view_cnt from "../../img/icon/view.png";
 import img_heart_on from '../../img/icon/heart-on.png';
 import img_lock from '../../img/icon/lock.png';
+import img_chk_on from "../../img/icon/chk-on.png";
 import img_chk_off from "../../img/icon/chk-off.png";
+import { useRef } from "react";
 
 export default function Diarylist() {
     const navigate = useNavigate();
@@ -17,10 +19,32 @@ export default function Diarylist() {
 
     const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
-    
+
+    const selectRef = useRef(null);
+    const inputRef = useRef(null);
+    const searchTypeRef = useRef("");
+    const searchWordRef = useRef("");
+
     // 목록 가져오기
-    const fetchDiarys = async () => {
-        const res = await requestAPI("/posts"); // GET 메소드
+    const fetchDiarys = async (options = {}) => {
+        const { type, userinfo, searchType, searchWord } = options;
+        const params = {};
+
+        if (type === "mine" && userinfo) {
+            params.type = "mine";
+            params.userinfo = userinfo;
+        }
+
+        if (searchType && searchWord) {
+            params.searchType = searchType;
+            params.searchWord = searchWord;
+        }
+
+        const res = await requestAPI("/posts", {
+            method: "GET",
+            params
+        });
+
         setDiarys(res.rows);
     };
     
@@ -42,37 +66,84 @@ export default function Diarylist() {
         return text.slice(0, length) + '...'; // 10자까지 자르기  + "..."
     };
 
-    // const handleMine = async () => {
-    //     const fetchMineDiarys = async () => {
-    //         const res = await requestAPI("/posts", {
-    //             method : "GET",
-    //             body : {user_id : userid },
-    //         }); // GET 메소드
-    //         setDiarys(res.rows);
-    //     };
-        
-    //     useEffect(() => {
-    //         fetchMineDiarys();
-    //     }, [userid]);
-    // };
+    const handleMine = () => {
+        setMine((prev) => {
+            const newMine = !prev;
+
+            // mine이 꺼질 때 검색조건 초기화
+            if (!newMine) {
+                searchTypeRef.current = "";
+                searchWordRef.current = "";
+                if (selectRef.current) selectRef.current.value = "all";
+                if (inputRef.current) inputRef.current.value = "";
+            }
+
+            if (newMine) {
+                fetchDiarys({ type: "mine", userinfo: user.user_id });
+            } else {
+                fetchDiarys(); // 전체 조회
+            }
+
+            return newMine;
+        });
+    };
+
+    const handleSearch = () => {
+        const st = selectRef.current.value;
+        const sw = inputRef.current.value.trim();
+
+        if (!sw) {
+            alert("검색어를 입력해주세요.");
+            return;
+        }
+
+        // mine 상태 + 기존 검색값 존재 → 두 번째 검색
+        if (mine && searchWordRef.current) {
+            console.log("두 번째 검색 → mine OFF + 검색 초기화");
+
+            setMine(false);
+            searchTypeRef.current = "";
+            searchWordRef.current = "";
+            if (selectRef.current) selectRef.current.value = "all";
+            if (inputRef.current) inputRef.current.value = "";
+
+            fetchDiarys(); // 전체 조회
+            return;
+        }
+
+        // 새로운 검색값 저장
+        searchTypeRef.current = st;
+        searchWordRef.current = sw;
+
+        if (mine) {
+            fetchDiarys({ type: "mine", userinfo: user.user_id, searchType: st, searchWord: sw });
+        } else {
+            fetchDiarys({ searchType: st, searchWord: sw });
+        }
+    };
     
     return (
         <div>
             <div className="flex p-2 space-x-2 items-stretch">
-                {isAuth ? <Link to="/diary/new" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
-                {/* {isAuth ? (<button onClick={handleMine} className="h-full border rounded-lg font-bold p-2 hover:bg-gray-200">내 일기장</button>) : ""} */}
-                <span className="flex p-1 text-center item-center">
-                    <img src={img_chk_off} alt="chkoff" className="w-5 h-5 mr-1" />
-                    내 글만 보기
-                </span>
+                {isAuth ?
+                <>
+                    <Link to="/diary/new" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link>
+                    <div>
+                        <span onClick={() => handleMine()} className="flex items-center justify-center p-1">
+                            {mine ? <img src={img_chk_on} alt="chkon" className="w-5 h-5 mr-1" /> :
+                            <img src={img_chk_off} alt="chkoff" className="w-5 h-5 mr-1" />}
+                            내 글만 보기
+                        </span>
+                    </div>
+                </> : ""}
                 <div className="flex-grow"></div>
-                <select>
-                    <option>전체</option>
-                    <option>제목</option>
-                    <option>내용</option>
+                <select ref={selectRef}>
+                    <option value="all">전체</option>
+                    <option value="title">제목</option>
+                    <option value="content">내용</option>
                 </select>
-                <input type="text" className="border rounded-lg p-1" />
-                <button className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>               
+                <input type="text" ref={inputRef} className="border rounded-lg p-1" />
+                <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>               
             </div>
             <div className="gird grid-cols-3 gap-3" style={{display:"grid"}}>
                 {diarys.map(item => (

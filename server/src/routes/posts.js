@@ -6,43 +6,51 @@ const router = Router();
 
 /* 목록: GET /posts?page=1&size=10&category=Tech&kw=foo */
 router.get("/", async (req, res) => {
-  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
-  const size = Math.max(parseInt(req.query.size || "10", 10), 1);
+  const page = Math.max(parseInt(req.query.page || "1", 12), 1);
+  const size = Math.max(parseInt(req.query.size || "12", 12), 1);
   const offset = (page - 1) * size;
 
-  const { kw, ad } = req.query;
+  const { ad, type, userinfo, searchType, searchWord } = req.query;
   const cond = [];
   const params = [];
 
-  // 내거만 보고 싶은 경우
-  // const { user_id } = req.body || {};
-  // if(!user_id) {
-  //   cond.push("(p.user_id = ?)");
-  //   params.push(user_id);
-  // }
-
-  if (kw) {
-    cond.push("(p.title LIKE ? OR p.content LIKE ?)");
-    params.push(`%${kw}%`, `%${kw}%`);
+  if(type == 'mine'){
+    cond.push("td.user_id = ?");
+    params.push(userinfo);
   }
 
-  if( ad == null){
+  if(searchType == 'all') {
+    cond.push("(td.title LIKE ? OR td.content LIKE ?)");
+    params.push(`%${searchWord}%`, `%${searchWord}%`);
+  } else if(searchType == 'title') {
+    cond.push("(td.title LIKE ?)");
+    params.push(`%${searchWord}%`);
+  } else if(searchType == 'content') {
+    cond.push("(td.content LIKE ?)");
+    params.push(`%${searchWord}%`);
+  }
+
+  if(ad != 'Y'){
     // 일반 유저
-    cond.push("p.is_deleted = 'N'");
+    cond.push("td.is_deleted = 'N'");
   }
 
   const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "WHERE 1=1";
 
   const [[{ total }]] = await pool.query(
-    `SELECT COUNT(*) AS total FROM tbldiary p ${where}`,
+    `SELECT COUNT(*) AS total FROM tbldiary td ${where}`,
     params
   );
 
   const [rows] = await pool.query(
-    `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted, created_at, updated_at
-     FROM tbldiary p
+    `SELECT td.diary_id, td.user_id, tu.user_name
+      , td.title, td.content
+      , td.view_count, td.like_count, td.is_locked, td.is_deleted
+      , td.created_at, td.updated_at
+     FROM tbldiary td
+      LEFT OUTER JOIN tblusers tu ON td.user_id = tu.user_id 
        ${where}
-     ORDER BY p.diary_id DESC
+     ORDER BY td.diary_id DESC
       LIMIT ? OFFSET ?`,
     [...params, size, offset]
   );
