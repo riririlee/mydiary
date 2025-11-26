@@ -506,6 +506,7 @@ router.put(
     const ids = chkid.map(() => "?").join(",");
 
     let queryStr = "";
+    let params = "";
 
     if (type == "diary") {
       queryStr = `UPDATE tbldiary 
@@ -513,16 +514,18 @@ router.put(
             updated_at = now()
         WHERE diary_id IN (${ids})
       `;
+      params = [...chkid];
     } else {
-      queryStr = `UPDATE tblboard 
+      queryStr = `UPDATE tblboard
         SET is_deleted = 'Y',
             updater = ?,
             updated_at = now()
         WHERE board_id IN (${ids})
       `;
+      params = [user_id, ...chkid];
     }
 
-    const [dup] = await pool.query(queryStr, [user_id, ...chkid]);
+    const [dup] = await pool.query(queryStr, params);
 
     if (dup.length == 0){
       return res.status(409).json({ message: "id is wrong" });
