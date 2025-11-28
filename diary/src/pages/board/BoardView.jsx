@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
+import CommentCard from "../../hooks/CommentCard";
 import img_heart_off from '../../img/icon/heart-off.png';
 import img_heart_on from '../../img/icon/heart-on.png';
 import img_lock from '../../img/icon/lock.png';
@@ -26,7 +27,6 @@ export default function BoardView() {
                 method: "GET",
                 params
             }); // GET 메소드
-            console.log("응답", res);
             setBoard(res.row);
             setLike(res.like);
         } catch (error) {
@@ -123,6 +123,12 @@ export default function BoardView() {
                 </button>
                 <span className="text-sm leading-none">{like.count}</span>
             </div>
+            
+            {board.board_type == 'qa' ?
+                <div className="p-2 text-center">
+                    <CommentCard arrboard={board} />
+                </div>
+            : ""}
 
             {user.user_id !== board.creater ? (
                 <>

@@ -45,7 +45,8 @@ export default function QAList() {
             {isAuth && user.user_type != 'A' ? <Link to="/board/new/qa" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
             <table className="table-fixed w-full text-center">
                 <colgroup>
-                    <col className="w-30" />
+                    <col className="w-25" />
+                    <col className="w-5" />
                     <col className="w-10" />
                     <col className="w-15" />
                     <col className="w-15" />
@@ -54,6 +55,7 @@ export default function QAList() {
                 <thead className="border-b">
                     <tr>
                         <th className="p-2">제목</th>
+                        <th className="p-2"></th>
                         <th className="p-2">작성자</th>
                         <th className="p-2">작성일</th>
                         <th className="p-1">조회수</th>
@@ -69,7 +71,12 @@ export default function QAList() {
                                     {item.title}
                                 </div>
                             </td>
-                            <td className="p-2">{item.creater}</td>
+                            <td>
+                                <div className="flex items-center justify-start gap-1 truncate overflow-hidden whitespace-nowrap">
+                                    {item.cnt ? <><img src={img_cmmt} alt="cmmt" className="w-4 h-4 ml-2" />{item.cnt}</> : ""}
+                                </div>
+                            </td>
+                            <td className="p-2">{item.user_name}({item.creater})</td>
                             <td className="p-2">{formatDateOnly(item.created_at)}</td>
                             <td className="p-2">{item.view_count}</td>
                             <td className="p-2">{item.like_count}</td>

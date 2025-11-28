@@ -6,6 +6,7 @@ import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
 
 import img_lock from '../../img/icon/lock.png';
+import img_cmmt from '../../img/icon/comment.png';
 
 export default function MyBoardList() {
     const navigate = useNavigate();
@@ -84,7 +85,8 @@ export default function MyBoardList() {
                     <colgroup>
                         <col className="w-5" />
                         <col className="w-10" />
-                        <col className="w-30" />
+                        <col className="w-25" />
+                        <col className="w-5" />
                         <col className="w-10" />
                         <col className="w-15" />
                         <col className="w-15" />
@@ -98,6 +100,7 @@ export default function MyBoardList() {
                             </th>
                             <th className="p-2">종류</th>
                             <th className="p-2">제목</th>
+                            <th className="p-2"></th>
                             <th className="p-2">작성자</th>
                             <th className="p-2">작성일</th>
                             <th className="p-2">최종수정일</th>
@@ -120,7 +123,12 @@ export default function MyBoardList() {
                                         {item.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-4 h-4 mr-2" /> : ""}                                                                        
                                         {item.title}
                                     </div>
-                                </td> 
+                                </td>
+                                <td className="p-2">
+                                    <div className="flex items-center justify-start gap-1 truncate overflow-hidden whitespace-nowrap">
+                                        {item.cnt ? <><img src={img_cmmt} alt="cmmt" className="w-4 h-4 ml-2" />{item.cnt}</> : ""}
+                                    </div>
+                                </td>
                                 <td className="p-2">{item.user_name}({item.creater})</td>
                                 <td className="p-2">{formatDateOnly(item.created_at, 10)}</td>
                                 <td className="p-2">{formatDateOnly(item.updated_at, 10)}</td>

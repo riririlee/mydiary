@@ -19,7 +19,6 @@ export default function Notice() {
         const user_type = user.user_type;
         const params = {};
         params.user_type = user_type;
-        console.log(params);
 
         const res = await requestAPI(`/posts/board/list/notice`, {
             method: "GET",

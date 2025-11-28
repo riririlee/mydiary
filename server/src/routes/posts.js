@@ -196,7 +196,7 @@ router.get("/board/list/:type", async (req, res) => {
   const cond = [];
 
   if(type == 'notice' && user_type != 'A'){
-    cond.push("is_locked = 'N'");
+    cond.push("tb.is_locked = 'N'");
   }
   
   const where = cond.length ? ` AND ${cond} ` : "";
@@ -207,13 +207,20 @@ router.get("/board/list/:type", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT board_id, board_type, title, content, is_impo, is_locked, is_deleted
-          , creater, created_at, updater, updated_at, view_count, like_count
-     FROM tblboard
-     WHERE is_deleted = 'N'
-       AND board_type = ?
+    `SELECT tb.board_id, tb.board_type, tb.title, tb.content, tb.is_impo, tb.is_locked, tb.is_deleted
+          , tb.creater, tu.user_name, tb.created_at, tb.updater, tb.updated_at, tb.view_count, tb.like_count
+          , tc.cnt
+     FROM tblboard tb
+      LEFT OUTER JOIN tblusers tu ON tb.creater = tu.user_id
+      LEFT OUTER JOIN (
+        SELECT view_type, view_num, count(comment_id) AS cnt 
+        FROM tblcomment 
+        GROUP BY view_type, view_num
+      ) tc ON tb.board_type = tc.view_type AND tb.board_id = tc.view_num
+     WHERE tb.is_deleted = 'N'
+       AND tb.board_type = ?
        ${where}
-     ORDER BY is_impo desc, board_id DESC
+     ORDER BY tb.is_impo desc, tb.board_id DESC
      LIMIT ? OFFSET ?`,
     [type, size, offset]
   );
@@ -472,13 +479,19 @@ router.post("/myboardlist", async (req, res) => {
   );
 
   const [rows] = await pool.query(
-    `SELECT board_id, board_type, title, content, is_impo, is_deleted, is_locked
-          , view_count, like_count
-          , (SELECT user_name FROM tblusers WHERE user_id = tb.creater) AS user_name
-          , creater, created_at, updater, updated_at
+    `SELECT tb.board_id, tb.board_type, tb.title, tb.content, tb.is_impo, tb.is_locked, tb.is_deleted
+          , tb.creater, tu.user_name, tb.created_at, tb.updater, tb.updated_at, tb.view_count, tb.like_count
+          , tc.cnt
      FROM tblboard tb
-     WHERE is_deleted = 'N'
-       AND creater = ?
+      LEFT OUTER JOIN tblusers tu ON tb.creater = tu.user_id
+      LEFT OUTER JOIN (
+        SELECT view_type, view_num, count(comment_id) AS cnt 
+        FROM tblcomment 
+        GROUP BY view_type, view_num
+      ) tc ON tb.board_type = tc.view_type AND tb.board_id = tc.view_num
+     WHERE tb.is_deleted = 'N'
+       AND tb.creater = ?
+     ORDER BY tb.board_id DESC
      LIMIT ? OFFSET ?`,
     [user_id, size, offset]
   );
@@ -566,5 +579,40 @@ router.put(
     res.json({ ok: true });
   }
 );
+
+// comment 목록
+router.get("/board/comment/list/:type/:id", async (req, res) => {
+  const type = req.params.type;
+  const id = parseInt(req.params.id, 10);
+
+  const [rows] = await pool.query(
+    `SELECT comment_id, user_id, comment_content, view_type, view_num
+          , is_deleted, created_at, updater, updated_at
+     FROM tblcomment
+     WHERE is_deleted = 'N'
+       AND view_type = ?
+       AND view_num = ?
+     ORDER BY created_at DESC
+    `,
+    [type, id]
+  );
+
+  res.json({ rows });
+});
+
+// comment 작성
+router.post("/board/comment/new", requireAuth, async (req, res) => {
+  const { user_id, cmmt, view_type, view_num } = req.body || {};
+
+  if (!cmmt || !view_type || !view_num )
+    return res.status(400).json({ message: "cmmt, view_type, view_num required" });
+
+  const [r] = await pool.query(
+    "INSERT INTO tblcomment (user_id, comment_content, view_type, view_num) VALUES (?, ?, ?, ?)",
+    [user_id, cmmt, view_type, view_num]
+  );
+
+  res.status(201).json({ user_id: r.user_id });
+});
 
 export default router;

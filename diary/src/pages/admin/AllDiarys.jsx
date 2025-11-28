@@ -40,10 +40,6 @@ function Modal({ onModalClose, id }) {
             isDel = "N";
         }
 
-        console.log(user.user_id);
-        console.log(isDel);
-        console.log(diary.diary_id);
-
         if(confirm(msg)) {
             try {
                 const res = await requestAPI("/posts/isdeldairy", {

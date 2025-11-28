@@ -32,7 +32,6 @@ CREATE TABLE tblcomment (
     view_type VARCHAR(50), 					    -- 글 타입
     view_num int, 							    -- 글번호
     is_deleted VARCHAR(1) DEFAULT 'N',          -- 삭제여부 (N: 활성, Y: 삭제)
-    creater VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL,
     updater VARCHAR(255),
     updated_at TIMESTAMP
