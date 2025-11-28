@@ -1,13 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { requestAPI } from "../../api/requestAPI";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import { useDate } from "../../hooks/DateContext";
+import { useAuth } from "../../hooks/AuthContext";
 
 import img_view_cnt from "../../img/icon/view.png";
 import img_heart_on from '../../img/icon/heart-on.png';
 import img_lock from '../../img/icon/lock.png';
-import { useAuth } from "../../hooks/AuthContext";
 
 function Modal({ onModalClose, id }) {
     const { formatDate } = useDate();
@@ -101,12 +101,27 @@ export default function AllDiarys() {
 
     const { formatDate, formatDateOnly } = useDate();
 
+    const selectRef = useRef(null);
+    const inputRef = useRef(null);
+
     const goback = () => {
         navigate('/admin');
     };
 
-    const fetchDiarys = async () => {
-        const res = await requestAPI("/posts?ad=Y"); // GET 메소드
+    const fetchDiarys = async (options = {}) => {
+        const { searchType, searchWord } = options;
+        const params = {};
+
+        if (searchType && searchWord) {
+            params.searchType = searchType;
+            params.searchWord = searchWord;
+        }
+        params.ad = 'Y';
+
+        const res = await requestAPI("/posts", {
+            method: "GET",
+            params
+        });  // GET 메소드
         setList(res.rows);
     };
 
@@ -127,9 +142,25 @@ export default function AllDiarys() {
         setIsModalOpen(false); // 모달 닫기
     };
 
+    const handleSearch = () => {
+        const st = selectRef.current.value;
+        const sw = inputRef.current.value.trim();
+        fetchDiarys({ searchType: st, searchWord: sw });
+    };
+
     return (
         <div>
             <div className="min-h-[70vh]">
+                <div className="flex p-2 space-x-2 items-stretch justify-end">
+                    <select ref={selectRef}>
+                        <option value="all">전체</option>
+                        <option value="title">제목</option>
+                        <option value="content">내용</option>
+                    </select>
+                    <input type="text" ref={inputRef} className="border rounded-lg p-1" />
+                    <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>
+                </div>
+                
                 <table className="table-fixed w-full text-center">
                     <colgroup>
                         <col className="w-5" />

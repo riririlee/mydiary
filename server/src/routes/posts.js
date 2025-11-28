@@ -6,8 +6,8 @@ const router = Router();
 
 /* 목록: GET /posts?page=1&size=10&category=Tech&kw=foo */
 router.get("/", async (req, res) => {
-  const page = Math.max(parseInt(req.query.page || "1", 12), 1);
-  const size = Math.max(parseInt(req.query.size || "12", 12), 1);
+  const page = Math.max(parseInt(req.query.page || "1", 10), 1);
+  const size = Math.max(parseInt(req.query.size || "12", 10), 1);
   const offset = (page - 1) * size;
 
   const { ad, type, userinfo, searchType, searchWord } = req.query;

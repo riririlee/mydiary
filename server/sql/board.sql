@@ -8,7 +8,7 @@ CREATE TABLE tblboard (
     is_locked VARCHAR(1) DEFAULT 'N',                       -- 잠금여부
     view_count INT DEFAULT 0,                    -- 조회수 (기본값: 0)
     like_count INT DEFAULT 0,                    -- 좋아요수 (기본값: 0)
-    is_deleted VARCHAR(1) DEFAULT 'N',
+    is_deleted VARCHAR(1) DEFAULT 'N',           -- 삭제여부 (N: 활성, Y: 삭제)
     creater VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL,
     updater VARCHAR(255),
@@ -22,4 +22,18 @@ CREATE TABLE tbllike (
     view_type VARCHAR(50), 					 -- 글 타입
     view_num int, 							 -- 글번호
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL  -- 생성일
+);
+
+-- 코멘트 목록
+CREATE TABLE tblcomment (
+    comment_id INT AUTO_INCREMENT PRIMARY KEY,  -- 번호
+    user_id VARCHAR(50) NOT NULL,               -- 아이디
+    comment_content VARCHAR(50), 			    -- 코멘트 내용
+    view_type VARCHAR(50), 					    -- 글 타입
+    view_num int, 							    -- 글번호
+    is_deleted VARCHAR(1) DEFAULT 'N',          -- 삭제여부 (N: 활성, Y: 삭제)
+    creater VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL,
+    updater VARCHAR(255),
+    updated_at TIMESTAMP
 );

@@ -146,7 +146,7 @@ export default function Diarylist() {
                     <option value="content">내용</option>
                 </select>
                 <input type="text" ref={inputRef} className="border rounded-lg p-1" />
-                <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>               
+                <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>
             </div>
             <div className="gird grid-cols-3 gap-3" style={{display:"grid"}}>
                 {diarys.map(item => (
