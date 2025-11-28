@@ -71,6 +71,7 @@ export default function Layout() {
                 {!menu ? "" : (
                     <>
                         <div className="max-w-3/4 w-full mx-auto px-6 mt-2 mb-2 flex space-x-4 items-center">
+                            <div onClick={() => handleChangeView('/')} className="w-20 h-full rounded-lg text-center text-sm font-bold p-2 hover:bg-gray-200">home</div>
                             <div onClick={() => handleChangeView('/notice')} className="w-20 h-full rounded-lg text-center text-sm font-bold p-2 hover:bg-gray-200">notice</div>
                             {/* <Link to="/notice" className="w-20 h-full rounded-lg text-center text-sm font-bold p-2 hover:bg-gray-200">notice</Link> */}
                             <div onClick={() => handleChangeView('/diarylist')} className="w-20 h-full rounded-lg text-center text-sm font-bold p-2 hover:bg-gray-200">diary</div>

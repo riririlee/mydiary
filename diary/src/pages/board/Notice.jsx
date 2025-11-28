@@ -1,6 +1,6 @@
 import { requestAPI } from "../../api/requestAPI";
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
@@ -13,6 +13,10 @@ export default function Notice() {
 
     const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
+
+    const location = useLocation();
+    const searchParams = new URLSearchParams(location.search);
+    const usertype = searchParams.get("ad");
 
     // 목록 가져오기
     const fetchList = async () => {
@@ -88,7 +92,7 @@ export default function Notice() {
                     </tbody>
                 </table>
             </div>
-            {isAuth && user.user_type == 'A' ? <>
+            {isAuth && user.user_type == 'A' && usertype == 'Y' ? <>
                 <div className="flex">
                     <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
                 </div>
