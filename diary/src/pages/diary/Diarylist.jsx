@@ -1,5 +1,5 @@
 import { requestAPI } from "../../api/requestAPI";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
@@ -10,7 +10,6 @@ import img_heart_on from '../../img/icon/heart-on.png';
 import img_lock from '../../img/icon/lock.png';
 import img_chk_on from "../../img/icon/chk-on.png";
 import img_chk_off from "../../img/icon/chk-off.png";
-import { useRef } from "react";
 
 export default function Diarylist() {
     const navigate = useNavigate();

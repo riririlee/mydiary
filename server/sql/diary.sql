@@ -8,5 +8,6 @@ CREATE TABLE tbldiary (
     is_locked VARCHAR(1) DEFAULT 'N'			 -- 잠금여부 (N: 공개, Y: 비공개)
     is_deleted VARCHAR(1) DEFAULT 'N',           -- 삭제여부 (N: 활성, Y: 탈퇴)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL, -- 생성일 (기본값: 현재 시간)
+    updater VARCHAR(50), -- 수정자
     updated_at TIMESTAMP -- 수정일 
 );

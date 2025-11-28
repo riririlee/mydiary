@@ -90,8 +90,8 @@ router.post("/editinfo", async (req, res) => {
     return res.status(400).json({ message: "user_id, password, user_name, email required" });
 
   const [r] = await pool.query(
-    "UPDATE tblusers SET user_name = ?, password = ?, email = ?, updated_at = now() WHERE user_id = ?",
-    [user_name, password, email, user_id] // 평문 저장(학습용)
+    "UPDATE tblusers SET user_name = ?, password = ?, email = ?, updater = ?, updated_at = now() WHERE user_id = ?",
+    [user_name, password, email, user_id, user_id] // 평문 저장(학습용)
   );
 
   const payload = { user_id: r.user_id, email, user_name };

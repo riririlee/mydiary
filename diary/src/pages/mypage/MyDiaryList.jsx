@@ -73,7 +73,7 @@ export default function MyDiaryList() {
             }
         } catch (err) {
             console.error("오류:", err);
-        }        
+        }
     };
 
     return (        

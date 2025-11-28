@@ -7,5 +7,6 @@ CREATE TABLE tblusers (
     user_type VARCHAR(50) NOT NULL,              -- 유저등급(일반회원:U, 관리자:A)
     is_deleted VARCHAR(1) DEFAULT 'N',           -- 탈퇴여부 (N: 활성, Y: 탈퇴)
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP  NOT NULL,  -- 생성일
+    updater VARCHAR(50), -- 수정자
     updated_at TIMESTAMP -- 수정일
 );

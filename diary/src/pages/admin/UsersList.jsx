@@ -1,12 +1,112 @@
 import { useNavigate } from "react-router-dom";
 import { requestAPI } from "../../api/requestAPI";
-import { useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 
 import { useDate } from "../../hooks/DateContext";
+import { useAuth } from "../../hooks/AuthContext";
+
+function Modal({ onModalClose, id }) {
+    const [info, setInfo] = useState([]);
+    const { user } = useAuth();
+
+    const nameRef = useRef(null);
+    const emailRef = useRef(null);
+    const email2Ref = useRef(null);
+
+    const fetchInfo = async () => {
+        const res = await requestAPI(`/users/userinfo/${id}`); // GET 메소드
+        setInfo(res);
+    };
+
+    useEffect(() => {
+        fetchInfo();
+    }, [id]);
+
+    const handleDelete = async (isDeleted) => {
+        let msg = "";
+        let isDel = "";
+        if(isDeleted == "N") {
+            msg = "탈퇴처리 하시겠습니까 ?";
+            isDel = "Y";
+        } else {
+            msg = "복원처리 하시겠습니까 ?";
+            isDel = "N";
+        }
+
+        if(confirm(msg)) {
+            try {
+                const res = await requestAPI("/users/isdeluser", {
+                    method: "POST",
+                    data: { updater : user.user_id
+                        , is_deleted : isDel
+                        , userkey : info.userkey },
+                });
+                fetchInfo();
+            } catch (err) {
+                console.error("오류:", err);
+            }
+        }
+    };
+    
+    // const handleModify = () => {};    
+
+    return (
+        <div onClick={onModalClose} className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50">
+            <div onClick={(e) => e.stopPropagation()} className="bg-white p-10 rounded-xl border-4 border-gray-700 shadow-2xl w-1/3 max-w-3xl text-left flex flex-col h-3/5">
+                <h2 className="text-3xl font-bold mb-4 flex items-center">회원정보</h2>
+                <div className="text-[12pt] text-gray-500 space-x-5">
+                    <table className="table-fixed">
+                        <tbody>
+                            <tr>
+                                <th className="w-20 p-3 text-right text-md">아이디</th>
+                                <td className="w-50 p-3 text-left">
+                                    {info.user_id}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td className="w-20 p-3 text-right font-bold text-md">이름</td>
+                                <td className="w-50 p-3 text-left">
+                                    {info.user_name}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td className="w-20 p-3 text-right font-bold text-md">이메일</td>
+                                <td className="w-50 p-3 text-left">
+                                    {info.email}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td className="w-20 p-3 text-right font-bold text-md">탈퇴여부</td>
+                                <td className="w-50 p-3 text-left">
+                                    {info.is_deleted}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div className="flex justify-between items-center mt-6">
+                    <button onClick={() => handleDelete(info.is_deleted)} className="w-20 border rounded-lg border-red-600 text-red-600 font-blod p-1 mr-2 hover:bg-gray-200">
+                        {info.is_deleted == 'N' ?  '탈퇴' : '복원' }
+                    </button>
+                    <div className="flex gap-2">
+                        {/* <button onClick={() => handleModify()} className="w-20 border rounded-lg border-red-600 text-red-600 font-blod p-1 mr-2 hover:bg-gray-200">
+                            수정
+                        </button> */}
+                        <button onClick={onModalClose} className="w-20 border-gray-600 border rounded-lg font-blod p-1 mr-2 hover:bg-gray-400">
+                            닫기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function UsersList() {
     const navigate = useNavigate();
     const [list, setList] = useState([]);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [openId, setOpenId] = useState(null);
     
     const { formatDate, formatDateOnly } = useDate();
 
@@ -22,6 +122,11 @@ export default function UsersList() {
     useEffect(() => {
         fetchUsers();
     }, []);
+
+    const handleModalClose = () => {
+        fetchUsers();          // 닫을 때 리스트 갱신
+        setIsModalOpen(false); // 모달 닫기
+    };
     
     return (
         <div className="w-full">
@@ -59,7 +164,9 @@ export default function UsersList() {
                                 <td className="p-2">{formatDate(item.created_at)}</td>
                                 <td className="p-2">{item.is_deleted}</td>
                                 <td className="p-2">
-                                    <button>관리</button>
+                                    <button onClick={() => {setIsModalOpen(true); setOpenId(item.userkey);}}>
+                                        관리
+                                    </button>
                                 </td>
                             </tr>
                         ))}
@@ -69,6 +176,8 @@ export default function UsersList() {
             <div className="flex">
                 <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
             </div>
+
+            {isModalOpen && <Modal onModalClose={handleModalClose} id={openId} />}
         </div>
     );
 }

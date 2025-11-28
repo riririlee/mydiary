@@ -162,6 +162,24 @@ router.delete(
   }
 );
 
+router.post("/isdeldairy", async (req, res) => {
+  const { updater, is_deleted, diaryid } = req.body || {};
+
+  if (!updater)
+    return res.status(400).json({ message: "user_id required" });
+
+  const [r] = await pool.query(
+    "UPDATE tbldiary SET is_deleted = ?, updater = ?, updated_at = now() WHERE diary_id = ?",
+    [is_deleted, updater, diaryid] // 평문 저장(학습용)
+  );
+
+  res.status(200).json({
+    success: true,
+    updated: r.affectedRows,
+    message: "상태 업데이트 성공",
+  });
+});
+
 // 게시판 목록
 router.get("/board/list/:type", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);

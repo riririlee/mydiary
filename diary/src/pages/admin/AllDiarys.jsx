@@ -4,11 +4,100 @@ import { useState, useEffect } from "react";
 
 import { useDate } from "../../hooks/DateContext";
 
+import img_view_cnt from "../../img/icon/view.png";
+import img_heart_on from '../../img/icon/heart-on.png';
 import img_lock from '../../img/icon/lock.png';
+import { useAuth } from "../../hooks/AuthContext";
+
+function Modal({ onModalClose, id }) {
+    const { formatDate } = useDate();
+    const [diary, setDiary] = useState({});
+    const { user } = useAuth();
+
+    const fetchDiary = async (e) => {
+        try {
+            const res = await requestAPI(`/posts/${id}`); // GET 메소드
+            setDiary(res.row);
+        } catch (err) {
+            console.error("fetchDiary 오류", err);
+        }
+        // 게시글의 토탈 좋아요 숫자
+        // 로그인한 사용자가 좋아요한 내역이 있는지 체크 -> 있으면 true, 없으면 false
+    };
+    
+    useEffect(() => {
+        fetchDiary();
+    }, [id]);
+
+    const handleDelete = async (isDeleted) => {
+        let msg = "";
+        let isDel = "";
+        if(isDeleted == "N") {
+            msg = "삭제처리 하시겠습니까 ?";
+            isDel = "Y";
+        } else {
+            msg = "복원처리 하시겠습니까 ?";
+            isDel = "N";
+        }
+
+        console.log(user.user_id);
+        console.log(isDel);
+        console.log(diary.diary_id);
+
+        if(confirm(msg)) {
+            try {
+                const res = await requestAPI("/posts/isdeldairy", {
+                    method: "POST",
+                    data: { updater : user.user_id
+                        , is_deleted : isDel
+                        , diaryid : diary.diary_id },
+                });
+                fetchDiary();
+            } catch (err) {
+                console.error("오류:", err);
+            }
+        }
+    };
+
+    return (
+        <div onClick={onModalClose} className="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center z-50">
+            <div onClick={(e) => e.stopPropagation()} className="bg-white p-10 rounded-xl border-4 border-gray-700 shadow-2xl w-1/2 max-w-3xl text-left flex flex-col h-3/4">
+                <h2 className="text-3xl font-bold mb-4 flex items-center">
+                    {diary.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-5 h-5 mr-2" /> : ""}
+                    {diary.title}
+                </h2>
+                <div className="text-[12pt] text-gray-500 space-x-5">
+                    <span className="flex items-center">
+                        <span>{diary.user_id}</span>
+                        <span className="ml-5">
+                            {formatDate(diary.created_at)}
+                            {diary.updated_at ? (<span className="ml-3">(최종수정일 : {formatDate(diary.updated_at)})</span>) : ''}
+                        </span>
+                        <img src={img_view_cnt} alt="view" className="w-5 h-5 m-2" /> {diary.view_count}
+                        <img src={img_heart_on} alt="like" className="w-4 h-4 m-2" />{diary.like_count}
+                    </span>
+                </div>
+                <div className="p-6 overflow-y-auto flex-1">
+                    <p className="mb-6 text-gray-700">{diary.content}</p>
+                </div>
+                <div className="flex justify-between items-center mt-6">
+                    <button onClick={() => handleDelete(diary.is_deleted)} className="w-20 border rounded-lg border-red-600 text-red-600 font-blod p-1 mr-2 hover:bg-gray-200">
+                        {diary.is_deleted == 'N' ?  '삭제' : '복원' }
+                    </button>
+                    <button onClick={onModalClose} className="w-20 border-gray-600 border rounded-lg font-blod p-1 mr-2 hover:bg-gray-400">
+                        닫기
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
 
 export default function AllDiarys() {
     const navigate = useNavigate();
     const [list, setList] = useState([]);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [openId, setOpenId] = useState(null);
 
     const { formatDate, formatDateOnly } = useDate();
 
@@ -24,6 +113,19 @@ export default function AllDiarys() {
     useEffect(() => {
         fetchDiarys();
     }, []);
+
+    useEffect(() => {
+        if (isModalOpen) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "auto";
+        }
+    }, [isModalOpen]);
+
+    const handleModalClose = () => {
+        fetchDiarys();          // 닫을 때 리스트 갱신
+        setIsModalOpen(false); // 모달 닫기
+    };
 
     return (
         <div>
@@ -68,7 +170,11 @@ export default function AllDiarys() {
                                 <td className="p-2">{item.view_count}</td>
                                 <td className="p-2">{item.like_count}</td>
                                 <td className="p-2">{item.is_deleted}</td>
-                                <td className="p-2">관리</td>
+                                <td className="p-2">
+                                    <button onClick={() => {setIsModalOpen(true); setOpenId(item.diary_id);}}>
+                                        관리
+                                    </button>
+                                </td>
                             </tr>
                         ))}
                     </tbody>
@@ -77,6 +183,8 @@ export default function AllDiarys() {
             <div className="flex">
                 <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
             </div>
+
+            {isModalOpen && <Modal onModalClose={handleModalClose} id={openId} />}
         </div>
     );
 }
