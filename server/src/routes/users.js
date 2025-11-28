@@ -10,7 +10,7 @@ router.get("/", async (req, res) => {
   const offset = (page - 1) * size;
 
   const [[{ total }]] = await pool.query(
-    "SELECT COUNT(*) AS total FROM blog_users"
+    "SELECT COUNT(*) AS total FROM tblusers"
   );
   const [rows] = await pool.query(
     `SELECT userkey, user_id, user_name, password, email, is_deleted, created_at, updated_at

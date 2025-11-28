@@ -54,8 +54,12 @@ export default function Diarylist() {
 
     const getView = (isLocked, id, userid) => {
         if(isLocked == "Y" && userid != user.user_id){
-            alert("비공개 일기장입니다.");
-            return ;
+            if(user.user_type != 'A'){
+                alert("비공개 일기장입니다.");
+                return ;
+            } else {
+                navigate("/diary/view/"+id);
+            }
         } else {
             navigate("/diary/view/"+id);
         }
@@ -160,7 +164,7 @@ export default function Diarylist() {
                             </div>
                             <div className="text-[12pt] text-gray-500 space-x-5">
                                 <span className="flex items-center">
-                                    {item.user_id}
+                                    {item.user_name}({item.user_id})
                                     <img src={img_view_cnt} alt="view" className="w-5 h-5 m-2" /> {item.view_count}
                                     <img src={img_heart_on} alt="like" className="w-4 h-4 m-2" />{item.like_count}
                                 </span>

@@ -7,6 +7,7 @@ import { useDate } from "../../hooks/DateContext";
 
 import img_heart_off from '../../img/icon/heart-off.png';
 import img_heart_on from '../../img/icon/heart-on.png';
+import img_lock from '../../img/icon/lock.png';
 
 export default function BoardView() {
     const navigate = useNavigate();
@@ -98,7 +99,10 @@ export default function BoardView() {
     return (
         <div className="bg-white rounded-lg space-y-2">
             <div className="p-2 text-center">
-                <div className="font-semibold flex-1 text-2xl lg:text-3xl">{board.title}</div>
+                <div className="font-semibold flex-1 text-2xl lg:text-3xl flex items-center gap-2 justify-center">
+                    {board.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-5 h-5 mr-2" /> : ""}
+                    {board.title}
+                </div>
             </div>
             <div className="flex space-x-3 px-4">
                 <div className="text-[10pt] text-gray-500">{board.creater}</div>

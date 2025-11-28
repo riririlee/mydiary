@@ -170,6 +170,19 @@ router.get("/board/list/:type", async (req, res) => {
 
   const type = req.params.type;
 
+  // notice 목록은 admin인 경우는 비공개글 까지 전부 목록에 출력
+  // 일반유저일 경우 비공개글 안보이게
+  // qa인 경우에는 유저등급 상관없이 모두 나오게
+
+  const { user_type } = req.query;
+  const cond = [];
+
+  if(type == 'notice' && user_type != 'A'){
+    cond.push("is_locked = 'N'");
+  }
+  
+  const where = cond.length ? ` AND ${cond} ` : "";
+
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(*) AS total FROM tblboard WHERE is_deleted = 'N' AND board_type = ?`,
     [type]
@@ -181,6 +194,7 @@ router.get("/board/list/:type", async (req, res) => {
      FROM tblboard
      WHERE is_deleted = 'N'
        AND board_type = ?
+       ${where}
      ORDER BY is_impo desc, board_id DESC
      LIMIT ? OFFSET ?`,
     [type, size, offset]

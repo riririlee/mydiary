@@ -26,8 +26,17 @@ export default function QAList() {
     }, []);
 
     // 화면 이동 (상세)
-    const getView = (type, btype, id) => {
-        navigate("/board/view/"+btype+"/"+id);
+    const getView = (id, userid, isLocked) => {
+        if(isLocked == "Y" && userid != user.user_id){
+            if(user.user_type != 'A'){
+                alert("비공개 게시글입니다.");
+                return ;
+            } else {
+                navigate("/board/view/qa/"+id);
+            }
+        } else {
+            navigate("/board/view/qa/"+id);
+        }
     };
 
     return (
@@ -52,7 +61,7 @@ export default function QAList() {
                 </thead>
                 <tbody>
                     {list.map(item => (
-                        <tr onClick={() => getView('board', item.board_type, item.board_id)} key={item.board_id} className="border-b border-gray-300 hover:bg-gray-200">
+                        <tr onClick={() => getView(item.board_id, item.creater, item.is_locked)} key={item.board_id} className="border-b border-gray-300 hover:bg-gray-200">
                             <td className="p-2">
                                 <div className="flex items-center justify-center gap-1 truncate overflow-hidden whitespace-nowrap">
                                     {item.is_locked == "Y" ? <img src={img_lock} alt="lock" className="w-4 h-4 mr-2" /> : ""}

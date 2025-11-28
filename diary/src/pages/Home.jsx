@@ -63,15 +63,13 @@ export default function Home() {
                     <table className="table-fixed w-full text-center">
                         <colgroup>
                             <col className="w-10" />
-                            <col className="w-25" />
-                            <col className="w-10" />
+                            <col className="w-35" />
                             <col className="w-15" />
                         </colgroup>
                         <thead className="border-b">
                             <tr>
                                 <th className="p-2"></th>
                                 <th className="p-2">제목</th>
-                                <th className="p-2">작성자</th>
                                 <th className="p-2">작성일</th>
                             </tr>
                         </thead>
@@ -86,7 +84,6 @@ export default function Home() {
                                         )}
                                     </td>
                                     <td className="p-2 truncate overflow-hidden whitespace-nowrap">{item.title}</td>
-                                    <td className="p-2">{item.creater}</td>
                                     <td className="p-2">{formatDateOnly(item.created_at)}</td>
                                 </tr>
                             ))}
