@@ -39,6 +39,8 @@ router.get("/", async (req, res) => {
     params
   );
 
+  const totalPages = Math.ceil(total / size);
+
   const [rows] = await pool.query(
     `SELECT userkey, user_id, user_name, password, email, is_deleted, created_at, updated_at
      FROM tblusers
@@ -48,7 +50,7 @@ router.get("/", async (req, res) => {
     [...params, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 // 회원 정보

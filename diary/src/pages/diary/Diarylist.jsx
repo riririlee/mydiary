@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
+import PageNav from "../../hooks/PageNav";
 
 import img_view_cnt from "../../img/icon/view.png";
 import img_heart_on from '../../img/icon/heart-on.png';
@@ -13,6 +14,8 @@ import img_chk_off from "../../img/icon/chk-off.png";
 
 export default function Diarylist() {
     const navigate = useNavigate();
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPage] = useState(1);
     const [diarys, setDiarys] = useState([]);
     const [mine, setMine] = useState(false);
 
@@ -26,8 +29,8 @@ export default function Diarylist() {
 
     // 목록 가져오기
     const fetchDiarys = async (options = {}) => {
-        const { type, userinfo, searchType, searchWord } = options;
-        const params = {};
+        const { page = 1, type, userinfo, searchType, searchWord } = options;
+        const params = { page };
 
         if (type === "mine" && userinfo) {
             params.type = "mine";
@@ -45,6 +48,8 @@ export default function Diarylist() {
         });
 
         setDiarys(res.rows);
+        setTotalPage(res.totalPages);
+        setPage(page);
     };
     
     useEffect(() => {
@@ -82,7 +87,7 @@ export default function Diarylist() {
             }
 
             if (newMine) {
-                fetchDiarys({ type: "mine", userinfo: user.user_id });
+                fetchDiarys({ page: 1, type: "mine", userinfo: user.user_id });
             } else {
                 fetchDiarys(); // 전체 조회
             }
@@ -110,7 +115,7 @@ export default function Diarylist() {
             if (selectRef.current) selectRef.current.value = "all";
             if (inputRef.current) inputRef.current.value = "";
 
-            fetchDiarys(); // 전체 조회
+            fetchDiarys({page: 1}); // 전체 조회
             return;
         }
 
@@ -119,10 +124,18 @@ export default function Diarylist() {
         searchWordRef.current = sw;
 
         if (mine) {
-            fetchDiarys({ type: "mine", userinfo: user.user_id, searchType: st, searchWord: sw });
+            fetchDiarys({ page: 1, type: "mine", userinfo: user.user_id, searchType: st, searchWord: sw });
         } else {
-            fetchDiarys({ searchType: st, searchWord: sw });
+            fetchDiarys({ page: 1, searchType: st, searchWord: sw });
         }
+    };
+
+    const handlePageChange = (nextPage) => {
+        fetchDiarys({
+            page: nextPage,
+            searchType: selectRef.current.value,
+            searchWord: inputRef.current.value.trim()
+        });
     };
     
     return (
@@ -174,6 +187,9 @@ export default function Diarylist() {
                         </div>
                     </div>
                 ))}
+            </div>
+            <div className="m-2 flex justify-center items-center">
+                <PageNav page={page} totalPages={totalPages} onChange={handlePageChange} />
             </div>
         </div>
     );

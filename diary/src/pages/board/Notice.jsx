@@ -4,11 +4,14 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
+import PageNav from "../../hooks/PageNav";
 
 import img_lock from '../../img/icon/lock.png';
 
 export default function Notice() {
     const navigate = useNavigate();
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPage] = useState(1);
     const [list, setList] = useState([]);
 
     const { isAuth, user } = useAuth();
@@ -23,8 +26,8 @@ export default function Notice() {
 
     // 목록 가져오기
     const fetchList = async (options = {}) => {
-        const { searchType, searchWord } = options;
-        const params = {};
+        const { page = 1, searchType, searchWord } = options;
+        const params = { page };
 
         const user_type = user.user_type;
         params.user_type = user_type;
@@ -39,6 +42,8 @@ export default function Notice() {
             params
         }); // GET 메소드
         setList(res.rows);
+        setTotalPage(res.totalPages);
+        setPage(page);
     };
 
     useEffect(() => {
@@ -57,7 +62,15 @@ export default function Notice() {
     const handleSearch = () => {
         const st = selectRef.current.value;
         const sw = inputRef.current.value.trim();
-        fetchList({ searchType: st, searchWord: sw });
+        fetchList({ page: 1, searchType: st, searchWord: sw });
+    };
+
+    const handlePageChange = (nextPage) => {
+        fetchList({
+            page: nextPage,
+            searchType: selectRef.current.value,
+            searchWord: inputRef.current.value.trim()
+        });
     };
 
     return (
@@ -94,7 +107,7 @@ export default function Notice() {
                         </tr>
                     </thead>
                     <tbody>
-                        {list.map(item => (
+                        {list.map((item) => (
                             <tr onClick={() => getView(item.board_id)} key={item.board_id} className="border-b border-gray-300 hover:bg-gray-200">
                                 <td className="p-2">
                                     {item.is_impo == 'Y' ? (
@@ -118,13 +131,15 @@ export default function Notice() {
                     </tbody>
                 </table>
             </div>
-            {isAuth && user.user_type == 'A' && usertype == 'Y' ? <>
-                <div className="flex">
-                    <div className="flex-grow"></div>
-                    <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
+            <div className="flex mt-5 items-center">
+                <div className="flex justify-center flex-grow">
+                    <PageNav page={page} totalPages={totalPages} onChange={handlePageChange} />
                 </div>
-            </> : ""
-            }
+                {isAuth && user.user_type == 'A' && usertype == 'Y' ? <>
+                    <button onClick={goback} className="w-20 text-center border rounded p-1 hover:bg-gray-200">뒤로가기</button>
+                    </> : ""
+                }
+            </div>
         </div>
     );
 }

@@ -9,7 +9,7 @@ router.get("/", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const size = Math.max(parseInt(req.query.size || "12", 10), 1);
   const offset = (page - 1) * size;
-
+  
   const { ad, type, userinfo, searchType, searchWord } = req.query;
   const cond = [];
   const params = [];
@@ -42,6 +42,8 @@ router.get("/", async (req, res) => {
     params
   );
 
+  const totalPages = Math.ceil(total / size);
+
   const [rows] = await pool.query(
     `SELECT td.diary_id, td.user_id, tu.user_name
       , td.title, td.content
@@ -55,7 +57,7 @@ router.get("/", async (req, res) => {
     [...params, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 /* 단건 조회: GET /posts/:id */
@@ -185,7 +187,7 @@ router.get("/board/list/:type", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
-
+  
   // notice 목록은 admin인 경우는 비공개글 까지 전부 목록에 출력
   // 일반유저일 경우 비공개글 안보이게
   // qa인 경우에는 유저등급 상관없이 모두 나오게
@@ -218,6 +220,8 @@ router.get("/board/list/:type", async (req, res) => {
     [type, ...params]
   );
 
+  const totalPages = Math.ceil(total / size);
+
   const [rows] = await pool.query(
     `SELECT tb.board_id, tb.board_type, tb.title, tb.content, tb.is_impo, tb.is_locked, tb.is_deleted
           , tb.creater, tu.user_name, tb.created_at, tb.updater, tb.updated_at, tb.view_count, tb.like_count
@@ -238,7 +242,7 @@ router.get("/board/list/:type", async (req, res) => {
     [type, ...params, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 // 게시판 작성 POST  (로그인 필요)
@@ -359,13 +363,15 @@ router.post("/today", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
-
+  
   const { today } = req.body || {};
   
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(*) AS total FROM tbldiary WHERE is_deleted = 'N' AND created_at = ? `,
     [today]
   );
+
+  const totalPages = Math.ceil(total / size);
 
   const [rows] = await pool.query(
     `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted
@@ -377,7 +383,7 @@ router.post("/today", async (req, res) => {
     [today, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 // 좋아요 처리
@@ -457,13 +463,15 @@ router.post("/mydiarylist", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
-
+  
   const { user_id } = req.body || {};
   
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(*) AS total FROM tbldiary WHERE is_deleted = 'N' AND user_id = ? `,
     [user_id]
   );
+
+  const totalPages = Math.ceil(total / size);
 
   const [rows] = await pool.query(
     `SELECT diary_id, user_id, title, content, view_count, like_count, is_locked, is_deleted
@@ -475,7 +483,7 @@ router.post("/mydiarylist", async (req, res) => {
     [user_id, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 // 내가 쓴 게시글 (notice, qa 등)
@@ -483,13 +491,15 @@ router.post("/myboardlist", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
-
+  
   const { user_id } = req.body || {};
   
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(*) AS total FROM tblboard WHERE is_deleted = 'N' AND creater = ?`,
     [user_id]
   );
+
+  const totalPages = Math.ceil(total / size);
 
   const [rows] = await pool.query(
     `SELECT tb.board_id, tb.board_type, tb.title, tb.content, tb.is_impo, tb.is_locked, tb.is_deleted
@@ -510,7 +520,7 @@ router.post("/myboardlist", async (req, res) => {
     [user_id, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 // 내가 좋아요한 글
@@ -518,13 +528,15 @@ router.post("/mylikelist", async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
-
+  
   const { user_id } = req.body || {};
 
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(like_id) AS total FROM tbllike WHERE user_id = ?`,
     [user_id]
   );
+
+  const totalPages = Math.ceil(total / size);
 
   const [rows] = await pool.query(
     `SELECT t.like_id, t.user_id, t.view_type, t.view_num, t.liked_at, t.id, t.title, t.creater, t.posted_at
@@ -548,7 +560,7 @@ router.post("/mylikelist", async (req, res) => {
     [user_id, user_id, size, offset]
   );
 
-  res.json({ page, size, total, rows });
+  res.json({ page, size, total, totalPages, rows });
 });
 
 router.put(

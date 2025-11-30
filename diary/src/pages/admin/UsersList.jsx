@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 
 import { useDate } from "../../hooks/DateContext";
 import { useAuth } from "../../hooks/AuthContext";
+import PageNav from "../../hooks/PageNav";
 
 import img_chk_on from "../../img/icon/chk-on.png";
 import img_chk_off from "../../img/icon/chk-off.png";
@@ -107,6 +108,8 @@ function Modal({ onModalClose, id }) {
 
 export default function UsersList() {
     const navigate = useNavigate();
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPage] = useState(1);
     const [list, setList] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [openId, setOpenId] = useState(null);
@@ -126,8 +129,8 @@ export default function UsersList() {
     };
 
     const fetchUsers = async (options = {}) => {
-        const { type, searchType, searchWord } = options;
-        const params = {};
+        const { page = 1, type, searchType, searchWord } = options;
+        const params = { page };
 
         if (type === "delY") {
             params.type = "delY";
@@ -144,6 +147,8 @@ export default function UsersList() {
         }); // GET 메소드
 
         setList(res.rows);
+        setTotalPage(res.totalPages);
+        setPage(page);
     };
 
     useEffect(() => {
@@ -180,7 +185,15 @@ export default function UsersList() {
     const handleSearch = () => {
         const st = selectRef.current.value;
         const sw = inputRef.current.value.trim();
-        fetchUsers({ searchType: st, searchWord: sw });
+        fetchUsers({ page: 1, searchType: st, searchWord: sw });
+    };
+
+    const handlePageChange = (nextPage) => {
+        fetchUsers({
+            page: nextPage,
+            searchType: selectRef.current.value,
+            searchWord: inputRef.current.value.trim()
+        });
     };
 
     // checkbox
@@ -289,10 +302,17 @@ export default function UsersList() {
                     </tbody>
                 </table>
             </div>
-            <div className="flex">
-                <button onClick={handleChkDelete} className="w-20 text-center border border-red-300 text-red-300 rounded m-2 p-1 hover:bg-gray-200">선택삭제</button>
-                <div className="flex-grow"></div>
-                <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
+
+            <div className="flex w-full mt-5 items-center">
+                <div className="flex-1 text-left">
+                    <button onClick={handleChkDelete} className="w-20 text-center border border-red-300 text-red-300 rounded m-2 p-1 hover:bg-gray-200">선택삭제</button>
+                </div>
+                <div className="flex-1 text-center">
+                    <PageNav page={page} totalPages={totalPages} onChange={handlePageChange} />
+                </div>
+                <div className="flex-1 text-right">
+                    <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
+                </div>
             </div>
 
             {isModalOpen && <Modal onModalClose={handleModalClose} id={openId} />}

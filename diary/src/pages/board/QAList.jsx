@@ -4,14 +4,17 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
 import { useDate } from "../../hooks/DateContext";
+import PageNav from "../../hooks/PageNav";
 
 import img_lock from '../../img/icon/lock.png';
 import img_cmmt from '../../img/icon/comment.png';
 
 export default function QAList() {
     const navigate = useNavigate();
-
+    const [page, setPage] = useState(1);
+    const [totalPages, setTotalPage] = useState(1);
     const [list, setList] = useState([]);
+
     const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
 
@@ -24,8 +27,8 @@ export default function QAList() {
 
     // 목록 가져오기
     const fetchList = async (options = {}) => {
-        const { searchType, searchWord } = options;
-        const params = {};
+        const { page = 1, searchType, searchWord } = options;
+        const params = { page };
 
         if (searchType && searchWord) {
             params.searchType = searchType;
@@ -37,6 +40,8 @@ export default function QAList() {
             params
         }); // GET 메소드
         setList(res.rows);
+        setTotalPage(res.totalPages);
+        setPage(page);
     };
 
     useEffect(() => {
@@ -64,7 +69,15 @@ export default function QAList() {
     const handleSearch = () => {
         const st = selectRef.current.value;
         const sw = inputRef.current.value.trim();
-        fetchList({ searchType: st, searchWord: sw });
+        fetchList({ page: 1, searchType: st, searchWord: sw });
+    };
+
+    const handlePageChange = (nextPage) => {
+        fetchList({
+            page: nextPage,
+            searchType: selectRef.current.value,
+            searchWord: inputRef.current.value.trim()
+        });
     };
 
     return (
@@ -123,13 +136,15 @@ export default function QAList() {
                     </tbody>
                 </table>
             </div>
-            {isAuth && user.user_type == 'A' && usertype == 'Y' ? <>
-                <div className="flex">
-                    <div className="flex-grow"></div>
-                    <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
+            <div className="flex mt-5 items-center">
+                <div className="flex justify-center flex-grow">
+                    <PageNav page={page} totalPages={totalPages} onChange={handlePageChange} />
                 </div>
-            </> : ""
-            }
+                {isAuth && user.user_type == 'A' && usertype == 'Y' ? <>
+                    <button onClick={goback} className="w-20 text-center border rounded p-1 hover:bg-gray-200">뒤로가기</button>
+                    </> : ""
+                }
+            </div>
         </div>
     );
 }

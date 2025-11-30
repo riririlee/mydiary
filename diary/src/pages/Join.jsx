@@ -61,36 +61,44 @@ export default function Join() {
         const emailText = email+'@'+email2;
 
         try {
-            const user = await requestAPI("/auth/register", {
+            const res = await requestAPI("/auth/register", {
                 method: "POST",
-                data: { user_id : id
-                    , password : pwd
-                    , user_name : name
-                    , email : emailText },
-            });
+                data: {
+                    user_id: id,
+                    password: pwd,
+                    user_name: name,
+                    email: emailText
+                }
+           });
+            
+            // if (res.status != 201) {
+            //     // 서버에서 상태 코드 확인
+            //     if (res.status === 409) {
+            //         alert("이미 존재하는 아이디입니다.");
+            //         setIsId(true);
+            //         idRef.current.focus();
+            //     } else {
+            //         alert(data.message || "알 수 없는 오류가 발생했습니다.");
+            //     }
+            //     return;
+            // }
 
-            if (!user.ok) {
-                const errorData = await user.json();
-                // alert("try : ", errorData.message);
-                return;
-            } else {
-                alert("회원가입이 완료되었습니다.");
-                navigate('/login');
-            }
+            // 성공
+            setIsId(false);
+            alert("회원가입이 완료되었습니다.");
+            navigate("/login");
 
         } catch (err) {
-            // alert("catch err : " , err.message);
-            if(err.status === 409){
-                alert("이미 존재하는 아이디입니다.");                
+            console.error(err);
+            if (err.message === 'ID already exists') {
                 setIsId(true);
                 idRef.current.focus();
-                return ;
+                alert("이미 존재하는 아이디입니다.");
             } else {
-                alert('알 수 없는 오류가 발생했습니다.');
-                return ;
-            }            
+                alert("알 수 없는 오류가 발생했습니다.");
+            }
         }
-    };    
+    };
 
     return (
         <div className="space-y-4">
