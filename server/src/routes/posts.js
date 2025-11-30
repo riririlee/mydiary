@@ -35,7 +35,7 @@ router.get("/", async (req, res) => {
     cond.push("td.is_deleted = 'N'");
   }
 
-  const where = cond.length ? `WHERE ${cond.join(" AND ")}` : "WHERE 1=1";
+  const where = cond.length ? ` WHERE ${cond.join(" AND ")}` : " WHERE 1=1 ";
 
   const [[{ total }]] = await pool.query(
     `SELECT COUNT(*) AS total FROM tbldiary td ${where}`,
@@ -186,24 +186,36 @@ router.get("/board/list/:type", async (req, res) => {
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
 
-  const type = req.params.type;
-
   // notice 목록은 admin인 경우는 비공개글 까지 전부 목록에 출력
   // 일반유저일 경우 비공개글 안보이게
   // qa인 경우에는 유저등급 상관없이 모두 나오게
 
-  const { user_type } = req.query;
+  const { user_type, searchType, searchWord } = req.query;
+  const type = req.params.type;
+ 
+  const params = [];
   const cond = [];
 
   if(type == 'notice' && user_type != 'A'){
-    cond.push("tb.is_locked = 'N'");
+    cond.push("AND tb.is_locked = 'N'");
+  }
+
+  if(searchType == 'all') {
+    cond.push("AND (tb.title LIKE ? OR tb.content LIKE ?)");
+    params.push(`%${searchWord}%`, `%${searchWord}%`);
+  } else if(searchType == 'title') {
+    cond.push("AND (tb.title LIKE ?)");
+    params.push(`%${searchWord}%`);
+  } else if(searchType == 'content') {
+    cond.push("AND (tb.content LIKE ?)");
+    params.push(`%${searchWord}%`);
   }
   
-  const where = cond.length ? ` AND ${cond} ` : "";
+  const where = cond.length ? ` ${cond} ` : "";
 
   const [[{ total }]] = await pool.query(
-    `SELECT COUNT(*) AS total FROM tblboard WHERE is_deleted = 'N' AND board_type = ?`,
-    [type]
+    `SELECT COUNT(*) AS total FROM tblboard tb WHERE tb.is_deleted = 'N' AND tb.board_type = ? ${where}`,
+    [type, ...params]
   );
 
   const [rows] = await pool.query(
@@ -223,7 +235,7 @@ router.get("/board/list/:type", async (req, res) => {
        ${where}
      ORDER BY tb.is_impo desc, tb.board_id DESC
      LIMIT ? OFFSET ?`,
-    [type, size, offset]
+    [type, ...params, size, offset]
   );
 
   res.json({ page, size, total, rows });

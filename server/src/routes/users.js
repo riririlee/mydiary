@@ -9,15 +9,43 @@ router.get("/", async (req, res) => {
   const size = Math.max(parseInt(req.query.size || "10", 10), 1);
   const offset = (page - 1) * size;
 
+  const { type, searchType, searchWord } = req.query;
+  const cond = [];
+  const params = [];
+
+  if(type == 'delY'){
+    cond.push("is_deleted = 'Y'");
+  }
+
+  if(searchType == 'all') {
+    cond.push("(user_id LIKE ? OR user_name LIKE ? OR email LIKE ?)");
+    params.push(`%${searchWord}%`, `%${searchWord}%`, `%${searchWord}%`);
+  } else if(searchType == 'userid') {
+    cond.push("(user_id LIKE ?)");
+    params.push(`%${searchWord}%`);
+  } else if(searchType == 'username') {
+    cond.push("(user_name LIKE ?)");
+    params.push(`%${searchWord}%`);
+  } else if(searchType == 'useremail') {
+    cond.push("(email LIKE ?)");
+    params.push(`%${searchWord}%`);
+  }
+
+  const where = cond.length ? ` WHERE ${cond.join(" AND ")}` : " WHERE 1=1 ";
+
+
   const [[{ total }]] = await pool.query(
-    "SELECT COUNT(*) AS total FROM tblusers"
+    `SELECT COUNT(*) AS total FROM tblusers${where}`,
+    params
   );
+
   const [rows] = await pool.query(
     `SELECT userkey, user_id, user_name, password, email, is_deleted, created_at, updated_at
      FROM tblusers
+     ${where}
      ORDER BY userkey DESC
      LIMIT ? OFFSET ?`,
-    [size, offset]
+    [...params, size, offset]
   );
 
   res.json({ page, size, total, rows });

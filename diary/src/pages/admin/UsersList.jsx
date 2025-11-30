@@ -5,6 +5,9 @@ import { useState, useRef, useEffect } from "react";
 import { useDate } from "../../hooks/DateContext";
 import { useAuth } from "../../hooks/AuthContext";
 
+import img_chk_on from "../../img/icon/chk-on.png";
+import img_chk_off from "../../img/icon/chk-off.png";
+
 function Modal({ onModalClose, id }) {
     const [info, setInfo] = useState([]);
     const { user } = useAuth();
@@ -108,16 +111,38 @@ export default function UsersList() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [openId, setOpenId] = useState(null);
     const [chkId, setChkId] = useState([]);
+    const [delMembers, setDelMembers] = useState(false);
     
     const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
+
+    const selectRef = useRef(null);
+    const inputRef = useRef(null);
+    const searchTypeRef = useRef("");
+    const searchWordRef = useRef("");
 
     const goback = () => {
         navigate('/admin');
     };
 
-    const fetchUsers = async () => {
-        const res = await requestAPI("/users"); // GET 메소드
+    const fetchUsers = async (options = {}) => {
+        const { type, searchType, searchWord } = options;
+        const params = {};
+
+        if (type === "delY") {
+            params.type = "delY";
+        }
+
+        if (searchType && searchWord) {
+            params.searchType = searchType;
+            params.searchWord = searchWord;
+        }
+        
+        const res = await requestAPI("/users", {
+            method: "GET",
+            params
+        }); // GET 메소드
+
         setList(res.rows);
     };
 
@@ -128,6 +153,34 @@ export default function UsersList() {
     const handleModalClose = () => {
         fetchUsers();          // 닫을 때 리스트 갱신
         setIsModalOpen(false); // 모달 닫기
+    };
+
+    const handleDelMembers = () => {
+        setDelMembers((prev) => {
+            const newDel = !prev;
+
+            // setDelMembers이 꺼질 때 검색조건 초기화
+            if (!newDel) {
+                searchTypeRef.current = "";
+                searchWordRef.current = "";
+                if (selectRef.current) selectRef.current.value = "all";
+                if (inputRef.current) inputRef.current.value = "";
+            }
+
+            if (newDel) {
+                fetchUsers({ type: "delY" });
+            } else {
+                fetchUsers(); // 전체 조회
+            }
+
+            return newDel;
+        });
+    };
+
+    const handleSearch = () => {
+        const st = selectRef.current.value;
+        const sw = inputRef.current.value.trim();
+        fetchUsers({ searchType: st, searchWord: sw });
     };
 
     // checkbox
@@ -176,6 +229,22 @@ export default function UsersList() {
     return (
         <div className="w-full">
             <div className="min-h-[70vh]">
+                <div className="flex p-2 space-x-2 items-stretch justify-end">
+                    <span onClick={() => handleDelMembers()} className="flex items-center justify-center p-1">
+                        {delMembers ? <img src={img_chk_on} alt="chkon" className="w-5 h-5 mr-1" /> :
+                        <img src={img_chk_off} alt="chkoff" className="w-5 h-5 mr-1" />}
+                        탈퇴한 회원
+                    </span>
+                    
+                    <select ref={selectRef}>
+                        <option value="all">전체</option>
+                        <option value="userid">아이디</option>
+                        <option value="username">이름</option>
+                        <option value="useremail">이메일</option>
+                    </select>
+                    <input type="text" ref={inputRef} className="border rounded-lg p-1" />
+                    <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>
+                </div>
                 <table className="table-fixed w-full text-center">
                     <colgroup>
                         <col className="w-5" />

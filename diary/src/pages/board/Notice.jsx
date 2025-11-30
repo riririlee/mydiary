@@ -1,5 +1,5 @@
 import { requestAPI } from "../../api/requestAPI";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/AuthContext";
@@ -18,11 +18,21 @@ export default function Notice() {
     const searchParams = new URLSearchParams(location.search);
     const usertype = searchParams.get("ad");
 
+    const selectRef = useRef(null);
+    const inputRef = useRef(null);
+
     // 목록 가져오기
-    const fetchList = async () => {
-        const user_type = user.user_type;
+    const fetchList = async (options = {}) => {
+        const { searchType, searchWord } = options;
         const params = {};
+
+        const user_type = user.user_type;
         params.user_type = user_type;
+
+        if (searchType && searchWord) {
+            params.searchType = searchType;
+            params.searchWord = searchWord;
+        }
 
         const res = await requestAPI(`/posts/board/list/notice`, {
             method: "GET",
@@ -44,10 +54,26 @@ export default function Notice() {
         navigate('/admin');
     };
 
+    const handleSearch = () => {
+        const st = selectRef.current.value;
+        const sw = inputRef.current.value.trim();
+        fetchList({ searchType: st, searchWord: sw });
+    };
+
     return (
         <div>
             <div className="min-h-[70vh]">
-                {isAuth && user.user_type == 'A' ? <Link to="/board/new/notice" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
+                <div className="flex p-2 space-x-2 items-stretch">
+                    {isAuth && user.user_type == 'A' ? <Link to="/board/new/notice" className="border rounded-lg p-1 text-center font-bold hover:bg-gray-200">+ NEW</Link> : ""}
+                    <div className="flex-grow"></div>
+                    <select ref={selectRef}>
+                        <option value="all">전체</option>
+                        <option value="title">제목</option>
+                        <option value="content">내용</option>
+                    </select>
+                    <input type="text" ref={inputRef} className="border rounded-lg p-1" />
+                    <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>
+                </div>
                 <table className="table-fixed w-full text-center">
                     <colgroup>
                         <col className="w-5" />

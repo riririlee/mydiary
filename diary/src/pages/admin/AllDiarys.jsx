@@ -200,8 +200,7 @@ export default function AllDiarys() {
                     </select>
                     <input type="text" ref={inputRef} className="border rounded-lg p-1" />
                     <button onClick={() => handleSearch()} className="w-15 border rounded-lg text-center font-blod p-1 hover:bg-gray-200">검색</button>
-                </div>
-                
+                </div>                
                 <table className="table-fixed w-full text-center">
                     <colgroup>
                         <col className="w-5" />
