@@ -94,7 +94,9 @@ export default function AllDiarys() {
     const [list, setList] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [openId, setOpenId] = useState(null);
+    const [chkId, setChkId] = useState([]);
 
+    const { isAuth, user } = useAuth();
     const { formatDate, formatDateOnly } = useDate();
 
     const selectRef = useRef(null);
@@ -144,6 +146,49 @@ export default function AllDiarys() {
         fetchDiarys({ searchType: st, searchWord: sw });
     };
 
+    // checkbox
+    const allchk = list.length > 0 && chkId.length === list.length;
+    const handleAllChk = (checked) => {
+        if (checked) {
+            setChkId(list.map((row) => row.diary_id));
+        } else {
+            setChkId([]);
+        }
+    };
+
+    const handleChk = (id, checked) => {
+        if (checked) {
+            setChkId((prev) => [...prev, id]);
+        } else {
+            setChkId((prev) => prev.filter((i) => i !== id));
+        }
+    };
+
+    // 체크된 다이어리 삭제처리
+    const handleChkDelete = async () => {
+        try {
+            if(chkId.length == 0) {
+                alert("선택된 게시글이 없습니다.");
+                return ;
+            } else {
+                if(confirm("삭제하시겠습니까 ?")) {
+                    const diary = await requestAPI('/posts/diary/chkdelete', {
+                        method: "PUT",
+                        data: {
+                            user_id : user.user_id,
+                            chkid : chkId
+                        },
+                    });
+                    fetchDiarys();
+                    alert("완료되었습니다.");
+                    setChkId([]);
+                }
+            }
+        } catch (err) {
+            console.error("오류:", err);
+        }        
+    };
+
     return (
         <div>
             <div className="min-h-[70vh]">
@@ -170,7 +215,9 @@ export default function AllDiarys() {
                     </colgroup>
                     <thead className="border-b">
                         <tr>
-                            <th className="p-2"></th>
+                            <th className="p-2">
+                                <input type="checkbox" checked={allchk} onChange={(e) => handleAllChk(e.target.checked)} />
+                            </th>
                             <th className="p-2">제목</th>
                             <th className="p-2">작성자</th>
                             <th className="p-2">작성일</th>
@@ -184,7 +231,7 @@ export default function AllDiarys() {
                         {list.map(item => (
                             <tr key={item.diary_id} className="border-b border-gray-300 hover:bg-gray-200">
                                 <td className="p-2">
-                                    <input type="checkbox" />
+                                    <input type="checkbox" checked={chkId.includes(item.diary_id)} onChange={(e) => handleChk(item.diary_id, e.target.checked)} />
                                 </td>
                                 <td className="p-2">
                                     <div className="flex items-center justify-center gap-1 truncate overflow-hidden whitespace-nowrap">
@@ -208,6 +255,8 @@ export default function AllDiarys() {
                 </table>
             </div>
             <div className="flex">
+                <button onClick={handleChkDelete} className="w-20 text-center border border-red-300 text-red-300 rounded m-2 p-1 hover:bg-gray-200">선택삭제</button>
+                <div className="flex-grow"></div>
                 <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
             </div>
 

@@ -95,6 +95,7 @@ export default function QAList() {
             </div>
             {isAuth && user.user_type == 'A' && usertype == 'Y' ? <>
                 <div className="flex">
+                    <div className="flex-grow"></div>
                     <button onClick={goback} className="w-20 text-center border rounded m-2 p-1 hover:bg-gray-200">뒤로가기</button>
                 </div>
             </> : ""

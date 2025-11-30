@@ -55,7 +55,7 @@ export default function MyDiaryList() {
         }
     };
 
-    // 체크된 게시글 삭제처리
+    // 체크된 다이어리 삭제처리
     const handleChkDelete = async () => {
         try {
             if(chkId.length == 0) {

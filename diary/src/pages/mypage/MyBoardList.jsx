@@ -63,14 +63,18 @@ export default function MyBoardList() {
                 alert("선택된 게시글이 없습니다.");
                 return ;
             } else {
-                const diary = await requestAPI('/posts/board/chkdelete', {
-                    method: "PUT",
-                    data: {
-                        user_id : user.user_id,
-                        chkid : chkId
-                    },
-                });
-                fetchBoard();
+                if(confirm("삭제하시겠습니까 ?")) {
+                    const diary = await requestAPI('/posts/board/chkdelete', {
+                        method: "PUT",
+                        data: {
+                            user_id : user.user_id,
+                            chkid : chkId
+                        },
+                    });
+                    fetchBoard();
+                    alert("완료되었습니다.");
+                    setChkId([]);
+                }
             }
         } catch (err) {
             console.error("오류:", err);
@@ -84,12 +88,12 @@ export default function MyBoardList() {
                 <table className="table-fixed w-full text-center">
                     <colgroup>
                         <col className="w-5" />
-                        <col className="w-10" />
-                        <col className="w-25" />
                         <col className="w-5" />
+                        <col className="w-30" />
+                        <col className="w-5" />
+                        <col className="w-15" />
                         <col className="w-10" />
-                        <col className="w-15" />
-                        <col className="w-15" />
+                        <col className="w-10" />
                         <col className="w-5" />
                         <col className="w-5" />
                     </colgroup>
@@ -112,8 +116,7 @@ export default function MyBoardList() {
                         {list.map(item => (
                             <tr key={item.board_id} onClick={(e) => {if (e.target.type === "checkbox") return; openView(item.board_type, item.board_id)}} className="border-b border-gray-300 hover:bg-gray-200">
                                 <td className="p-2">
-                                    <input type="checkbox" checked={chkId.includes(item.board_id)} 
-                                        onChange={(e) => handleChk(item.board_id, e.target.checked)} />
+                                    <input type="checkbox" checked={chkId.includes(item.board_id)} onChange={(e) => handleChk(item.board_id, e.target.checked)} />
                                 </td>
                                 <td className="p-2">
                                     {item.board_type == "qa" ? "Q&A" : item.board_type}

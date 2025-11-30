@@ -560,12 +560,20 @@ router.put(
         WHERE diary_id IN (${ids})
       `;
       params = [...chkid];
-    } else {
+    } else if (type == "board") {
       queryStr = `UPDATE tblboard
         SET is_deleted = 'Y',
             updater = ?,
             updated_at = now()
         WHERE board_id IN (${ids})
+      `;
+      params = [user_id, ...chkid];
+    } else if (type == "user") {
+      queryStr = `UPDATE tblusers
+        SET is_deleted = 'Y',
+            updater = ?,
+            updated_at = now()
+        WHERE userkey IN (${ids})
       `;
       params = [user_id, ...chkid];
     }
