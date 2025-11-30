@@ -215,6 +215,7 @@ router.get("/board/list/:type", async (req, res) => {
       LEFT OUTER JOIN (
         SELECT view_type, view_num, count(comment_id) AS cnt 
         FROM tblcomment 
+        WHERE is_deleted = 'N'
         GROUP BY view_type, view_num
       ) tc ON tb.board_type = tc.view_type AND tb.board_id = tc.view_num
      WHERE tb.is_deleted = 'N'
@@ -486,7 +487,8 @@ router.post("/myboardlist", async (req, res) => {
       LEFT OUTER JOIN tblusers tu ON tb.creater = tu.user_id
       LEFT OUTER JOIN (
         SELECT view_type, view_num, count(comment_id) AS cnt 
-        FROM tblcomment 
+        FROM tblcomment
+        WHERE is_deleted = 'N'
         GROUP BY view_type, view_num
       ) tc ON tb.board_type = tc.view_type AND tb.board_id = tc.view_num
      WHERE tb.is_deleted = 'N'
@@ -622,5 +624,17 @@ router.post("/board/comment/new", requireAuth, async (req, res) => {
 
   res.status(201).json({ user_id: r.user_id });
 });
+
+router.post(
+  "/board/comment/delete",
+  // requireAuth,
+  // requireOwner(getPostOwnerId),
+  async (req, res) => {
+    const { id, user_id } = req.body || {};
+    await pool.query("UPDATE tblcomment SET is_deleted = 'Y', updater = ?, updated_at = now() WHERE comment_id=?", [user_id, id]);
+    // await pool.query("DELETE FROM tbldiary WHERE diary_id=?", [id]);
+    res.json({ ok: true });
+  }
+);
 
 export default router;

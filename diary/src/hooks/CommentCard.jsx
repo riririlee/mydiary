@@ -47,6 +47,24 @@ export default function CommentCard({ arrboard }) {
         }
     };
 
+    const handleDelComment = async (comment_id) => {
+        try {
+            if(confirm("삭제하시겠습니까 ?")) {
+                const res = await requestAPI("/posts/board/comment/delete", {
+                    method: "POST",
+                    data: {
+                        id: comment_id,
+                        user_id : user.user_id
+                    },
+                });
+                alert("삭제되었습니다.");
+                fetchComments();
+            }
+        } catch (err) {
+            console.error("오류:", err);
+        }
+    };
+
     return (
         <div className="mt-4 border-t pt-4">
             <h3 className="font-semibold mb-2 text-left">comment</h3>
@@ -57,7 +75,7 @@ export default function CommentCard({ arrboard }) {
                     <span className="flex-1 text-left">{item.comment_content}</span>
                     <span className="text-gray-500">{formatDate(item.created_at)}</span>
                     {user.user_id == item.user_id ?
-                        <button  className="text-red-600 text-sm">x</button>
+                        <button onClick={() => handleDelComment(item.comment_id)} className="text-red-600 text-sm">x</button>
                      : ""}
                 </div>
             ))}
